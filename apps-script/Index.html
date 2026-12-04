@@ -56,6 +56,12 @@
   .p-pending{background:#f0edfa;color:#4a3080}
   .p-closed{background:#e6f6ec;color:#12683d}
   .hide{display:none}
+  .gps{border:1.5px solid #c8d6ea;background:#f3f8ff;border-radius:10px;padding:12px}
+  .gps.ok{border-color:#8fd0ab;background:#eefaf2}
+  .gps.err{border-color:#f0b4b4;background:#fdecec}
+  .gps-row{font-size:13px;color:var(--ink);line-height:1.5}
+  .gps-actions{margin-top:9px}
+  .sm{padding:9px 12px;font-size:13px;width:auto}
   .who{font-size:11px;color:#8b93a6;text-align:center;margin-top:-4px;margin-bottom:12px}
 </style>
 </head>
@@ -78,6 +84,7 @@
       <h2><span class="dot" style="background:var(--blue)"></span> Aaj ki Attendance</h2>
       <label>Employee <span class="req">*</span></label>
       <select id="a-emp"></select>
+      <div class="hint" id="a-emp-info">—</div>
 
       <label>Status <span class="req">*</span></label>
       <select id="a-status">
@@ -101,12 +108,21 @@
       </div>
       <div class="total" id="a-total" style="display:none">Total Distance<b id="a-total-val">0.00 KM</b></div>
 
-      <label>Photo (GPS Map Camera)</label>
-      <input id="a-photo" type="file" accept="image/*" capture="environment" style="display:none">
+      <label>Selfie <span class="req">*</span></label>
+      <input id="a-photo" type="file" accept="image/*" capture="user" style="display:none">
       <div class="thumb" id="a-photo-box" onclick="document.getElementById('a-photo').click()">
-        Tap karke photo lo / chuno
+        📷 Tap karke selfie lo
       </div>
-      <div class="hint">GPS Map Camera app se photo lo (usme address, lat-long, date-time likha hota hai), phir yahan upload karo.</div>
+      <div class="hint">Front camera khulega. Photo ke saath neeche wali <b>location</b> bhi save hogi.</div>
+
+      <label>📍 Location</label>
+      <div class="gps" id="a-gps">
+        <div class="gps-row"><span id="a-gps-text">Location check nahi hui</span></div>
+        <div class="gps-actions">
+          <button class="b-ghost sm" id="a-gps-btn" type="button">📍 MERI LOCATION LO</button>
+        </div>
+        <div class="hint" id="a-gps-addr"></div>
+      </div>
 
       <label>Note</label>
       <textarea id="a-note" placeholder="jaise: Bike se field visit"></textarea>
@@ -131,7 +147,14 @@
 
       <label>Morning Meter Photo <span class="req">*</span></label>
       <input id="b-photo" type="file" accept="image/*" capture="environment" style="display:none">
-      <div class="thumb" id="b-photo-box" onclick="document.getElementById('b-photo').click()">Tap karke photo lo / chuno</div>
+      <div class="thumb" id="b-photo-box" onclick="document.getElementById('b-photo').click()">Tap karke meter photo lo / chuno</div>
+
+      <label>📍 Morning Location</label>
+      <div class="gps" id="b-gps">
+        <div class="gps-row"><span id="b-gps-text">Location check nahi hui</span></div>
+        <div class="gps-actions"><button class="b-ghost sm" id="b-gps-btn" type="button">📍 MERI LOCATION LO</button></div>
+        <div class="hint" id="b-gps-addr"></div>
+      </div>
 
       <label>Purpose / Route</label>
       <input id="b-route" placeholder="Ranchi - Patratu - Ranchi">
@@ -151,7 +174,14 @@
 
       <label>Evening Meter Photo <span class="req">*</span></label>
       <input id="c-photo" type="file" accept="image/*" capture="environment" style="display:none">
-      <div class="thumb" id="c-photo-box" onclick="document.getElementById('c-photo').click()">Tap karke photo lo / chuno</div>
+      <div class="thumb" id="c-photo-box" onclick="document.getElementById('c-photo').click()">Tap karke meter photo lo / chuno</div>
+
+      <label>📍 Evening Location</label>
+      <div class="gps" id="c-gps">
+        <div class="gps-row"><span id="c-gps-text">Location check nahi hui</span></div>
+        <div class="gps-actions"><button class="b-ghost sm" id="c-gps-btn" type="button">📍 MERI LOCATION LO</button></div>
+        <div class="hint" id="c-gps-addr"></div>
+      </div>
 
       <div class="total" id="c-total" style="display:none">Total Distance<b id="c-total-val">0.00 KM</b></div>
 
@@ -164,7 +194,7 @@
   <section id="tab-report" class="hide">
     <div class="card">
       <h2><span class="dot" style="background:var(--amber)"></span> Aaj ki Attendance</h2>
-      <table id="r-att"><thead><tr><th>Employee</th><th>Status</th><th>Note</th></tr></thead><tbody></tbody></table>
+      <table id="r-att"><thead><tr><th>Employee</th><th>Status</th><th>Location</th></tr></thead><tbody></tbody></table>
       <div class="hint" id="r-att-empty">Aaj koi entry nahi.</div>
     </div>
 
@@ -186,7 +216,45 @@
 </div>
 
 <script>
-var STATE = { boot:null, today:null, bikePhoto:null, bikeEveningPhoto:null, attPhoto:null };
+var STATE = {
+  boot:null, today:null,
+  bikePhoto:null, bikeEveningPhoto:null, attPhoto:null,
+  gps: { att:null, bikeM:null, bikeE:null }
+};
+
+/* ------------------------------------------------------------------ GPS */
+/**
+ * Phone se current location leta hai (accuracy ke saath) aur state me rakhta hai.
+ * key: 'att' | 'bikeM' | 'bikeE'
+ */
+function grabLocation(key, textId, boxId, addrId, btnId){
+  var btn = el(btnId), box = el(boxId), text = el(textId), addr = el(addrId);
+  if (!navigator.geolocation){
+    box.className = 'gps err';
+    text.textContent = 'Is browser me location support nahi hai.';
+    return;
+  }
+  btn.disabled = true; btn.textContent = 'LOCATION AA RAHI HAI...';
+  box.className = 'gps';
+  text.textContent = 'GPS se location le rahe hain - 5-10 second lag sakte hain...';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    var c = pos.coords;
+    STATE.gps[key] = { lat: c.latitude, lng: c.longitude, acc: Math.round(c.accuracy) };
+    box.className = 'gps ok';
+    text.innerHTML = '✅ <b>' + c.latitude.toFixed(5) + ', ' + c.longitude.toFixed(5) + '</b>' +
+                     '  (±' + Math.round(c.accuracy) + ' m)';
+    addr.textContent = 'Address app me dikhega aur sheet me save hoga.';
+    btn.disabled = false; btn.textContent = '🔄 LOCATION DOBARA LO';
+  }, function(err){
+    box.className = 'gps err';
+    var m = 'Location nahi mili.';
+    if (err.code === 1) m = 'Location ki permission band hai. Browser me Allow karo (lock icon > Location > Allow).';
+    if (err.code === 2) m = 'GPS signal nahi mila. Khule aasman ke neeche try karo.';
+    if (err.code === 3) m = 'Location lene me time lag gaya. Dobara try karo.';
+    text.textContent = m;
+    btn.disabled = false; btn.textContent = '📍 MERI LOCATION LO';
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+}
 
 function el(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
@@ -262,6 +330,22 @@ function init(){
     el('who').textContent = 'Logged in: ' + boot.user;
 
     wirePhoto('a-photo','a-photo-box','attPhoto');
+    el('a-gps-btn').addEventListener('click', function(){
+      grabLocation('att', 'a-gps-text', 'a-gps', 'a-gps-addr', 'a-gps-btn');
+    });
+    el('b-gps-btn').addEventListener('click', function(){
+      grabLocation('bikeM', 'b-gps-text', 'b-gps', 'b-gps-addr', 'b-gps-btn');
+    });
+    el('c-gps-btn').addEventListener('click', function(){
+      grabLocation('bikeE', 'c-gps-text', 'c-gps', 'c-gps-addr', 'c-gps-btn');
+    });
+
+    // employee badalne par uski detail dikhao
+    el('a-emp').addEventListener('change', showEmpInfo);
+    showEmpInfo();
+
+    // page khulte hi location maango (attendance ke liye)
+    grabLocation('att', 'a-gps-text', 'a-gps', 'a-gps-addr', 'a-gps-btn');
     wirePhoto('b-photo','b-photo-box','bikePhoto');
     wirePhoto('c-photo','c-photo-box','bikeEveningPhoto');
     loadReport();
@@ -270,26 +354,49 @@ function init(){
   }).getBootstrap();
 }
 
+function showEmpInfo(){
+  var id = el('a-emp').value;
+  var e = (STATE.boot ? STATE.boot.employees : []).filter(function(x){ return x.id === id; })[0];
+  el('a-emp-info').textContent = e
+    ? (e.bike ? '🏍️ Company bike: ' + (e.bikeNo || 'number nahi bhara') : '🚫 Company bike nahi') +
+      (e.place ? '  |  ' + e.place : '')
+    : '—';
+}
+
 /* ---------------- attendance save ---------------- */
 el('a-morning').addEventListener('input', function(){ calcTotal('a-morning','a-evening','a-total','a-total-val'); });
 el('a-evening').addEventListener('input', function(){ calcTotal('a-morning','a-evening','a-total','a-total-val'); });
 
 el('a-save').addEventListener('click', function(){
-  var btn = el('a-save'); btn.disabled = true; btn.textContent = 'SAVING...';
+  var btn = el('a-save');
+
+  if (!STATE.attPhoto){
+    showMsg('a-msg', 'Selfie zaroori hai - "Tap karke selfie lo" par tap karo.', false);
+    return;
+  }
+  if (!STATE.gps.att){
+    showMsg('a-msg', 'Location zaroori hai - "MERI LOCATION LO" dabao.', false);
+    return;
+  }
+
+  btn.disabled = true; btn.textContent = 'SAVING...';
   var data = {
     employeeId: el('a-emp').value,
     status: el('a-status').value,
     morningMeter: el('a-morning').value,
     eveningMeter: el('a-evening').value,
     note: el('a-note').value,
-    photo: STATE.attPhoto
+    photo: STATE.attPhoto,
+    gps: STATE.gps.att
   };
   google.script.run.withSuccessHandler(function(res){
     btn.disabled = false; btn.textContent = 'SAVE ATTENDANCE';
     if (res && res.ok){
-      showMsg('a-msg','Save ho gaya. ' + (res.total ? 'Total distance: ' + res.total.toFixed(2) + ' KM' : ''), true);
+      var extra = res.total ? ' Total distance: ' + res.total.toFixed(2) + ' KM.' : '';
+      showMsg('a-msg','Save ho gaya. Selfie + location dono sheet me aa gaye.' + extra +
+        (res.address ? '  📍 ' + res.address : ''), true);
       el('a-note').value = ''; el('a-photo').value = '';
-      el('a-photo-box').innerHTML = 'Tap karke photo lo / chuno'; STATE.attPhoto = null;
+      el('a-photo-box').innerHTML = '📷 Tap karke selfie lo'; STATE.attPhoto = null;
       loadReport();
     } else {
       showMsg('a-msg', (res && res.error) || 'Save nahi hua.', false);
@@ -316,7 +423,8 @@ el('b-save').addEventListener('click', function(){
     bikeNo: el('b-bikeno').value,
     morningMeter: el('b-morning').value,
     route: el('b-route').value,
-    photo: STATE.bikePhoto
+    photo: STATE.bikePhoto,
+    gps: STATE.gps.bikeM
   };
   google.script.run.withSuccessHandler(function(res){
     btn.disabled = false; btn.textContent = 'SAVE MORNING';
@@ -359,7 +467,8 @@ el('c-save').addEventListener('click', function(){
   var data = {
     employeeId: el('c-emp').value,
     eveningMeter: el('c-evening').value,
-    photo: STATE.bikeEveningPhoto
+    photo: STATE.bikeEveningPhoto,
+    gps: STATE.gps.bikeE
   };
   google.script.run.withSuccessHandler(function(res){
     btn.disabled = false; btn.textContent = 'SAVE NIGHT CLOSING';
@@ -395,7 +504,14 @@ function loadReport(){
     STATE.today = r;
     var body = el('r-att').querySelector('tbody');
     body.innerHTML = r.attendance.map(function(a){
-      return '<tr><td>'+esc(nameOf(a.emp))+'</td><td>'+pill(a.status)+'</td><td>'+esc(a.note)+'</td></tr>';
+      var loc = '';
+      if (a.lat !== '' && a.lng !== ''){
+        var map = 'https://www.google.com/maps?q=' + a.lat + ',' + a.lng;
+        loc = '<a href="'+map+'" target="_blank" style="color:var(--blue);font-weight:700">📍 ' +
+              Number(a.lat).toFixed(4) + ', ' + Number(a.lng).toFixed(4) + '</a>';
+        if (a.accuracy) loc += '<div class="hint" style="margin:2px 0 0">±' + a.accuracy + ' m</div>';
+      } else loc = '<span class="hint">—</span>';
+      return '<tr><td>'+esc(nameOf(a.emp))+'</td><td>'+pill(a.status)+'</td><td>'+loc+'</td></tr>';
     }).join('');
     el('r-att-empty').style.display = r.attendance.length ? 'none' : 'block';
 
@@ -426,7 +542,10 @@ el('r-refresh').addEventListener('click', loadReport);
 el('r-wa').addEventListener('click', function(){
   if (!STATE.today){ return; }
   var lines = ['*AVS Attendance Report*', 'Date: ' + STATE.today.today, ''];
-  STATE.today.attendance.forEach(function(a){ lines.push('- ' + nameOf(a.emp) + ': ' + a.status); });
+  STATE.today.attendance.forEach(function(a){
+    var loc = (a.lat !== '' && a.lng !== '') ? ('  📍 https://www.google.com/maps?q=' + a.lat + ',' + a.lng) : '';
+    lines.push('- ' + nameOf(a.emp) + ': ' + a.status + loc);
+  });
   if (STATE.today.bikes.length){
     lines.push('', '*Bike Meter*');
     STATE.today.bikes.forEach(function(b){

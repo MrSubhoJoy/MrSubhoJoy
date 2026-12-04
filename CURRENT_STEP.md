@@ -79,6 +79,26 @@ Wo URL phone ke Chrome me kholo → menu (3 dot) → **Add to Home screen** → 
 
 ---
 
+## 🆕 Update v1.2 — Selfie + GPS location (aapki nayi demand)
+
+Attendance ab **selfie + location** dono leta hai:
+
+| Kya | Kaise |
+|---|---|
+| **Selfie** | Front camera khulta hai (`capture="user"`), photo save hoti hai |
+| **Location** | Phone ka GPS — lat, long, accuracy (± meter) |
+| **Address** | Lat-long se readable address (OpenStreetMap, free, koi API key nahi) |
+| **Photo ke andar** | GPS photo ke **EXIF** me bhi likha jata hai — photo kholo to location dikhti hai |
+| **Sheet me** | 4 naye column: `GPSLat`, `GPSLong`, `GPSAccuracy`, `GPSAddress` (Attendance!O:R) |
+| **Report** | Location par tap → **Google Maps** me khul jata hai; WhatsApp message me bhi map link |
+| **Bike log** | Morning + evening dono jagah location (MorningGPS / EveningGPS) |
+
+Selfie aur location **zaroori** hain — dono ke bina Save nahi hoga. Address na mile to "17.52, 85.31" jaisa text chala jata hai (kaam rukta nahi).
+
+**Lagane ke liye wahi 3 step:** Ctrl+A → Delete → naya code paste → **Manage deployments → ✏️ → New version → Deploy**
+
+---
+
 ## 🔧 Update v1.1 — inhe ek baar kar lo (app ka code refresh)
 
 Aapka data aa gaya hai (`AVS_JH_001` attendance + `BikeReading` 120.29 → 150.28 = **29.99 KM** ✅).

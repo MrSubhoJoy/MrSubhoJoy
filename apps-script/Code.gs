@@ -99,9 +99,77 @@ function touchAdmin_() {
 
 /* ------------------------------------------------------------------ photo */
 /**
- * Saves a base64 image into Drive and returns a shareable URL.
- * payload: { data: 'data:image/jpeg;base64,...', name: 'attendance_...' }
+ * JPEG me ek chhota EXIF block daal deta hai jisme GPS lat/long hota hai.
+ * Isse photo phone/PC par kholne par "location" dikhti hai.
+ * Kuch bhi gadbad ho to null lautata hai aur photo bina EXIF chali jati hai.
  */
+function addGpsExif_(bytes, lat, lng, comment) {
+  try {
+    if (!(bytes[0] === 0xFF && bytes[1] === 0xD8)) return null;   // JPEG nahi hai
+
+    // SOS (0xFFDA) dhoondo - usse pehle naya APP1 segment daalenge
+    var n = bytes.length, pos = 2;
+    while (pos < n - 3) {
+      if (bytes[pos] !== 0xFF) { pos++; continue; }
+      var m = bytes[pos + 1];
+      if (m === 0xDA) break;
+      pos += 2 + ((bytes[pos + 2] << 8) | bytes[pos + 3]);
+    }
+    if (pos >= n - 3) return null;
+
+    /* ---- TIFF layout (little endian) ----
+       header 8 | IFD0 @8 (1 entry, 18 bytes) | GPS IFD @26 (4 entries, 54 bytes)
+       | rationals @80 (6 x 8 bytes = 48) -> total 128 bytes            */
+    var t = [];
+    function u16(v) { t.push(v & 0xFF, (v >> 8) & 0xFF); }
+    function u32(v) { t.push(v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >>> 24) & 0xFF); }
+
+    var GPS_IFD = 26, DATA = 80;
+
+    function dms(v) {
+      var a = Math.abs(v);
+      var d = Math.floor(a);
+      var mf = (a - d) * 60;
+      var mi = Math.floor(mf);
+      var s = Math.round((mf - mi) * 60 * 100);
+      return [[d, 1], [mi, 1], [s, 100]];
+    }
+
+    // header
+    t.push(0x49, 0x49, 0x2A, 0x00);
+    u32(8);
+
+    // IFD0 - sirf GPS pointer
+    u16(1);
+    u16(0x8825); u16(4); u32(1); u32(GPS_IFD);
+    u32(0);
+
+    // GPS IFD
+    u16(4);
+    u16(0x0001); u16(2); u32(2); t.push((lat >= 0 ? 0x4E : 0x53), 0, 0, 0);   // N / S
+    u16(0x0002); u16(5); u32(3); u32(DATA);                                   // latitude  (3 rationals)
+    u16(0x0003); u16(2); u32(2); t.push((lng >= 0 ? 0x45 : 0x57), 0, 0, 0);   // E / W
+    u16(0x0004); u16(5); u32(3); u32(DATA + 24);                              // longitude (3 rationals)
+    u32(0);
+
+    // rational values: lat + lng
+    var vals = dms(lat).concat(dms(lng));
+    for (var i = 0; i < vals.length; i++) { u32(vals[i][0]); u32(vals[i][1]); }
+
+    // APP1 segment: "Exif\0\0" + TIFF block
+    var app1 = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00].concat(t);
+    var segLen = app1.length + 2;
+    if (segLen > 65533) return null;
+
+    var out = bytes.slice(0, pos);
+    out.push(0xFF, 0xE1, (segLen >> 8) & 0xFF, segLen & 0xFF);
+    out = out.concat(app1, bytes.slice(pos));
+    return out;
+  } catch (e) {
+    return null;
+  }
+}
+
 function savePhoto_(payload) {
   if (!payload || !payload.data) return '';
   var parts = String(payload.data).split(',');
@@ -110,6 +178,14 @@ function savePhoto_(payload) {
   if (!b64) return '';
   var type = /:(.*?);/.exec(meta);
   type = type ? type[1] : 'image/jpeg';
+
+  // GPS ko photo ke andar (EXIF) bhi likhte hain - photo app me kholne par location dikhti hai
+  if (payload.lat != null && payload.lng != null && type.indexOf('jpeg') >= 0) {
+    var text = Utilities.base64Decode(Utilities.base64Encode(b64));
+    var withExif = addGpsExif_(text, Number(payload.lat), Number(payload.lng), payload.comment || '');
+    if (withExif) b64 = Utilities.base64Encode(withExif);
+  }
+
   var bytes = Utilities.base64Decode(b64);
   var blob = Utilities.newBlob(bytes, type, payload.name || ('photo_' + Date.now() + '.jpg'));
 
@@ -138,6 +214,41 @@ function savePhoto_(payload) {
   return latest;
 }
 
+/* ------------------------------------------------------------------ GPS */
+/**
+ * lat/long -> readable address (best effort).
+ * Google Maps key ki zarurat nahi - OpenStreetMap ka free reverse geocode use hota hai.
+ * Fail ho jaye to bas "17.52, 85.31" jaisa text chala jata hai.
+ */
+function reverseGeocode_(lat, lng) {
+  if (lat === '' || lng === '' || lat === null || lng === null) return '';
+  var latN = Number(lat), lngN = Number(lng);
+  if (isNaN(latN) || isNaN(lngN)) return '';
+  try {
+    var url = 'https://nominatim.openstreetmap.org/reverse?format=json&zoom=16&lat=' +
+      latN + '&lon=' + lngN;
+    var res = UrlFetchApp.fetch(url, {
+      headers: { 'User-Agent': 'AVS-Attendance/1.2 (employee attendance app)' },
+      muteHttpExceptions: true
+    });
+    if (res.getResponseCode() === 200) {
+      var j = JSON.parse(res.getContentText());
+      if (j && j.display_name) return String(j.display_name);
+    }
+  } catch (e) { /* offline ya blocked - niche fallback */ }
+  return latN.toFixed(5) + ', ' + lngN.toFixed(5);
+}
+
+function lat_(gps) {
+  return (gps && gps.lat !== undefined && gps.lat !== '' && gps.lat !== null) ? Number(gps.lat) : '';
+}
+function lng_(gps) {
+  return (gps && gps.lng !== undefined && gps.lng !== '' && gps.lng !== null) ? Number(gps.lng) : '';
+}
+function acc_(gps) {
+  return (gps && gps.acc !== undefined && gps.acc !== '') ? Number(gps.acc) : '';
+}
+
 /* ------------------------------------------------------------------ reads */
 /** Employees list + today's open rides, for the form */
 function getBootstrap() {
@@ -149,6 +260,8 @@ function getBootstrap() {
         name: String(e.EmployeeName || e.EmployeeID),
         bike: isYes_(e.HasCompanyBike),
         bikeNo: e.AssignedBikeNo ? String(e.AssignedBikeNo) : '',
+        district: e.District ? String(e.District) : '',
+        place: String(e.EmployeeName || '') + ' / ' + String(e.WorkLocation || ''),
         active: String(e.EmploymentStatus || 'Active').toLowerCase() !== 'inactive'
       };
     });
@@ -172,7 +285,11 @@ function getToday() {
         status: String(r.AttendanceStatus),
         note: r.ReasonOrNote ? String(r.ReasonOrNote) : '',
         photo: r.PhotoProof ? String(r.PhotoProof) : '',
-        total: r.TotalDistance || ''
+        total: r.TotalDistance || '',
+        lat: r.GPSLat === '' || r.GPSLat === undefined ? '' : r.GPSLat,
+        lng: r.GPSLong === '' || r.GPSLong === undefined ? '' : r.GPSLong,
+        address: r.GPSAddress ? String(r.GPSAddress) : '',
+        accuracy: r.GPSAccuracy ? String(r.GPSAccuracy) : ''
       };
     });
 
@@ -216,9 +333,20 @@ function saveAttendance(data) {
       throw new Error('Aaj ki attendance pehle se lagi hai (' + data.employeeId + '). Dobara nahi ho sakti.');
     }
 
+    // GPS + readable address (selfie ke saath location bhi save hoti hai)
+    var lat = lat_(data.gps), lng = lng_(data.gps), acc = acc_(data.gps);
+    var address = '';
+    if (lat !== '' && lng !== '') {
+      address = (data.address && String(data.address).trim()) ? String(data.address).trim()
+                                                             : reverseGeocode_(lat, lng);
+    }
+
     var photoUrl = savePhoto_({
       data: data.photo,
-      name: 'attendance_' + data.employeeId + '_' + today
+      name: 'attendance_' + data.employeeId + '_' + today,
+      lat: lat === '' ? null : lat,
+      lng: lng === '' ? null : lng,
+      comment: address ? ('Selfie attendance - ' + address) : 'Selfie attendance'
     });
 
     var morning = data.morningMeter === '' || data.morningMeter === null ? '' : Number(data.morningMeter);
@@ -244,12 +372,16 @@ function saveAttendance(data) {
         case 'EveningMeterReading': return evening;
         case 'EveningMeterPhoto': return '';
         case 'TotalDistance': return total;
+        case 'GPSLat': return lat;
+        case 'GPSLong': return lng;
+        case 'GPSAccuracy': return acc;
+        case 'GPSAddress': return address;
         default: return '';
       }
     });
     sheet.appendRow(row);
     touchAdmin_();
-    return { ok: true, total: total, photo: photoUrl, today: today };
+    return { ok: true, total: total, photo: photoUrl, today: today, address: address };
   } finally {
     lock.releaseLock();
   }
