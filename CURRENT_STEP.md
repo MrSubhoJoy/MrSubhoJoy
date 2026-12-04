@@ -95,7 +95,7 @@ Attendance ab **selfie + location** dono leta hai:
 
 Selfie aur location **zaroori** hain — dono ke bina Save nahi hoga. Address na mile to "17.52, 85.31" jaisa text chala jata hai (kaam rukta nahi).
 
-**Code copy karo:** 👉 **https://drive.google.com/file/d/1YPOlpwYqLdeRSal0gNNNU_VlnCFR0IMP/view** (ya [GitHub](apps-script/AVS_App_OneFile.gs))
+**Code copy karo:** 👉 **https://drive.google.com/file/d/1b-jNvdS7CKwG8rXAQyB7NHJL2n2i0L-3/view** (ya [GitHub](apps-script/AVS_App_OneFile.gs))
 
 **Lagane ke liye 3 step:** Ctrl+A → Delete → naya code paste → Ctrl+S → **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**
 
@@ -151,6 +151,7 @@ Kya theek hua:
 | `Tab nahi mila: Employees` | tab ka naam alag hai | tab ka naam exactly `Employees` |
 | `Authorization required` | permission nahi di | Deploy → Authorize → Advanced → *Go to project (unsafe)* → Allow |
 | Page blank | access galat | Deploy → Manage deployments → ✏️ → Access = **Anyone** → Deploy → naya URL |
+| `SyntaxError: Unexpected identifier 'AVS_App_v1' line 512` | paste me ek adhoori line ghus gayi (pehle wala code ek bahut lambi line thi) | **v1.3** lagao (ab HTML chhote tukdon me hai, lambi line nahi). Ctrl+A → Delete → paste → Save |
 | GitHub par **404** | code `main` branch par nahi, kaam ki branch par hai | upar diya **Drive link** use karo, ya GitHub me branch dropdown se `arena/493f0a22-mrsubhojoy` chuno |
 
 ---

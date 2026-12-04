@@ -23,12 +23,32 @@ header = '''/**
  */
 
 '''
+# HTML ko chhote tukdon me todo taaki ek bahut lambi line na bane
+# (lambi line copy-paste me tut jati hai -> "Unexpected identifier" error)
+CHUNK = 1000
+parts = [html[i:i + CHUNK] for i in range(0, len(html), CHUNK)]
+chunk_lines = []
+for i, part in enumerate(parts):
+    tail = ' +' if i < len(parts) - 1 else ';'
+    chunk_lines.append('  ' + json.dumps(part) + tail)
+chunk_block = '\n'.join(chunk_lines)
+
 out = header + code + '''
 
 /* ============================================================================
- *  UI (HTML) - yahan se neeche kuch badalne ki zarurat nahi
+ *  UI (HTML) - chhote tukdon me (lambi line nahi, isliye copy safe)
+ *  Yahan se neeche kuch badalne ki zarurat nahi.
  * ==========================================================================*/
-var INDEX_HTML = ''' + json.dumps(html) + ';\n'
+var INDEX_HTML =
+''' + chunk_block + '''
+
+/* ============================================================================
+ *  END OF FILE - agar aapko ye line dikh rahi hai to poora code paste hua hai.
+ *  Agar nahi dikh rahi -> Ctrl+A karke Delete, phir poora code dobara paste karo.
+ * ==========================================================================*/
+'''
+
 
 open(os.path.join(HERE, 'AVS_App_OneFile.gs'), 'w').write(out)
 print('AVS_App_OneFile.gs written:', len(out), 'bytes')
+print('  lines:', out.count(chr(10)) + 1, '| longest line:', max(len(l) for l in out.split(chr(10))))
