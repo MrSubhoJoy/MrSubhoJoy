@@ -95,7 +95,9 @@ Attendance ab **selfie + location** dono leta hai:
 
 Selfie aur location **zaroori** hain — dono ke bina Save nahi hoga. Address na mile to "17.52, 85.31" jaisa text chala jata hai (kaam rukta nahi).
 
-**Lagane ke liye wahi 3 step:** Ctrl+A → Delete → naya code paste → **Manage deployments → ✏️ → New version → Deploy**
+**Code copy karo:** 👉 **https://drive.google.com/file/d/1YPOlpwYqLdeRSal0gNNNU_VlnCFR0IMP/view** (ya [GitHub](apps-script/AVS_App_OneFile.gs))
+
+**Lagane ke liye 3 step:** Ctrl+A → Delete → naya code paste → Ctrl+S → **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**
 
 ---
 

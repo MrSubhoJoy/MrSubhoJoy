@@ -9,7 +9,7 @@ Employee Attendance & Field Bike Odometer Tracking System — Google Sheets data
 | File | Kya hai |
 |---|---|
 | [CURRENT_STEP.md](CURRENT_STEP.md) | ⭐ **Yahan se shuru karo** — free web app 5-minute setup |
-| **Code (one file)** → [Drive](https://drive.google.com/file/d/1orQvx8fgJ79fJI5ZWhmZ0t1ALnrb3Edr/view) · [GitHub](apps-script/AVS_App_OneFile.gs) | ⭐ **Sirf ye ek file paste karo** — backend + UI dono isi me |
+| **Code (one file)** → [Drive](https://drive.google.com/file/d/1YPOlpwYqLdeRSal0gNNNU_VlnCFR0IMP/view) · [GitHub](apps-script/AVS_App_OneFile.gs) | ⭐ **Sirf ye ek file paste karo** — backend + UI dono isi me |
 | [apps-script/Code.gs](apps-script/Code.gs) + [Index.html](apps-script/Index.html) | Wahi app, 2-file version (optional, advanced) |
 | [RUN_GUIDE.md](RUN_GUIDE.md) | AppSheet version chalane ka tareeka |
 | [VISUAL_GUIDE.md](VISUAL_GUIDE.md) | 5 annotated screenshots (`visual-guide/`) |
@@ -32,6 +32,14 @@ Main admin: **SHUBH BIJAY BAURI** · `mrsubhojoy@gmail.com` · `AVS_JH_011`
 | Data | same spreadsheet | same spreadsheet |
 
 Both write to the same tabs with the same column layout, so you can start with the free app and switch (or run both) later.
+
+## Selfie + GPS attendance (v1.2)
+
+- selfie from the **front camera**, required
+- phone **GPS**: lat, long, accuracy (± metres), plus a readable address (OpenStreetMap, no API key)
+- the GPS is also written into the **JPEG EXIF** of the photo itself, so the location travels with the image
+- 4 extra sheet columns: `GPSLat`, `GPSLong`, `GPSAccuracy`, `GPSAddress` (Attendance!O:R)
+- report + WhatsApp message carry a **Google Maps link** per employee
 
 ## What the app enforces
 
