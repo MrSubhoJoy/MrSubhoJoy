@@ -10,6 +10,8 @@ Point any OpenAI-compatible client (or Claude Code, Codex, Aider, Cursor, etc.) 
 - Website / model catalog: <https://freellmapi.co>
 - License: MIT (upstream) — personal experimentation only
 
+> 📱 **On a phone?** Run FreeLLMAPI directly on Android with Termux — no computer needed: **[docs/mobile.md](docs/mobile.md)**
+
 ---
 
 ## Quick start (recommended)
@@ -44,8 +46,9 @@ That's it — point your OpenAI SDK at `http://localhost:3001/v1` with that key.
 | **Docker Compose (this repo)** | Full control, homelab / Raspberry Pi | [docs/setup.md#option-2-docker-compose](docs/setup.md#option-2-docker-compose) |
 | **Desktop app** | Windows / macOS, no Docker | [docs/setup.md#option-3-desktop-app](docs/setup.md#option-3-desktop-app) |
 | **From source (Node 20+)** | Development / contributing | [docs/setup.md#option-4-from-source](docs/setup.md#option-4-from-source) |
+| **📱 Android (Termux)** | Run it on your phone | [docs/mobile.md](docs/mobile.md) |
 
-Full step-by-step for every method, plus LAN access, backups, updating, and troubleshooting: **[docs/setup.md](docs/setup.md)**
+Full step-by-step for every method, plus LAN access, backups, updating, and troubleshooting: **[docs/setup.md](docs/setup.md)** · Mobile-first guide: **[docs/mobile.md](docs/mobile.md)**
 
 ---
 
@@ -127,7 +130,8 @@ Full CLI reference: [docs/setup.md#cli-reference](docs/setup.md#cli-reference)
 ├── docker-compose.yml     ← ready-to-run compose (no need to clone upstream)
 ├── .env.example           ← copy to .env and fill in ENCRYPTION_KEY
 ├── docs/
-│   └── setup.md           ← full setup guide (all install methods, ops, FAQ)
+│   ├── setup.md           ← full setup guide (all install methods, ops, FAQ)
+│   └── mobile.md          ← 📱 Android (Termux) install guide
 └── examples/
     ├── test_api.py        ← Python quick test
     ├── test_api.js        ← Node.js quick test

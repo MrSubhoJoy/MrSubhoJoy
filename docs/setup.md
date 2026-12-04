@@ -14,6 +14,7 @@ Upstream: <https://github.com/tashfeenahmed/freellmapi> · Catalog: <https://fre
 - [Option 2: Docker Compose](#option-2-docker-compose)
 - [Option 3: Desktop app](#option-3-desktop-app)
 - [Option 4: From source](#option-4-from-source)
+- [📱 Android (Termux) — mobile guide](mobile.md)
 - [First-run setup (all methods)](#first-run-setup-all-methods)
 - [Using the API](#using-the-api)
 - [CLI reference](#cli-reference)
@@ -66,7 +67,7 @@ Then open <http://localhost:3001> and continue to [First-run setup](#first-run-s
 
 **Windows:** the easiest path is the desktop app from the [Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F) (signed, so Smart App Control allows it). The Docker steps work in WSL or any bash shell.
 
-**Android:** experimental [Termux guide](https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/install/02-android-termux.md).
+**Android:** experimental [Termux guide](https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/install/02-android-termux.md) — or use our mobile-first, copy-paste friendly version: **[docs/mobile.md](mobile.md)** 📱
 
 ---
 
