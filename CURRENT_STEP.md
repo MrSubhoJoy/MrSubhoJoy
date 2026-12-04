@@ -48,8 +48,8 @@ Naya tab khulega. Left side me **`Code.gs`** likha dikhega (browser/file list me
 4. Ab **code copy** karo. Do tareeke — jo chale wahi:
 
    **Tareeka A (sabse aasaan) — Google Drive:**
-   👉 https://drive.google.com/file/d/1bTweRFfmjZKMWeBUTSBZzIsR6xWDl8s-/view
-   → file khulegi (`AVS_App_OneFile.txt`) → **Ctrl + A** → **Ctrl + C**
+   👉 **https://drive.google.com/file/d/1orQvx8fgJ79fJI5ZWhmZ0t1ALnrb3Edr/view**
+   → file khulegi (`AVS_App_OneFile_v1.1.txt`) → **Ctrl + A** → **Ctrl + C**
 
    **Tareeka B — GitHub:**
    👉 https://github.com/MrSubhoJoy/MrSubhoJoy/blob/arena/493f0a22-mrsubhojoy/apps-script/AVS_App_OneFile.gs
@@ -85,7 +85,7 @@ Aapka data aa gaya hai (`AVS_JH_001` attendance + `BikeReading` 120.29 → 150.2
 Bas 4 chhoti cheezein theek ki hain — inhe lene ke liye **same 3 step** dobara karo:
 
 1. Sheet → **Extensions → Apps Script** → box me **Ctrl+A → Delete**
-2. Naya code copy karo → [Drive](https://drive.google.com/file/d/1bTweRFfmjZKMWeBUTSBZzIsR6xWDl8s-/view) ya [GitHub](apps-script/AVS_App_OneFile.gs) → **paste** → **Ctrl+S**
+2. Naya code copy karo → **https://drive.google.com/file/d/1orQvx8fgJ79fJI5ZWhmZ0t1ALnrb3Edr/view** · ya [GitHub](apps-script/AVS_App_OneFile.gs) → **paste** → **Ctrl+S**
 3. **Deploy → Manage deployments** → ✏️ pencil → **Version: New version** → **Deploy**
    *(URL same rahega, phone par kuch nahi badalna)*
 
