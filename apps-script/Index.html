@@ -248,7 +248,8 @@ function init(){
   el('sub').textContent = 'loading...';
   google.script.run.withSuccessHandler(function(boot){
     STATE.boot = boot;
-    var opts = boot.employees.map(function(e){
+    var active = boot.employees.filter(function(e){ return e.active; });
+    var opts = active.map(function(e){
       return '<option value="'+e.id+'">'+esc(e.id)+' - '+esc(e.name)+'</option>';
     }).join('');
     el('a-emp').innerHTML = opts;

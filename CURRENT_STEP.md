@@ -77,6 +77,29 @@ Wo URL phone ke Chrome me kholo → menu (3 dot) → **Add to Home screen** → 
 
 ---
 
+---
+
+## 🔧 Update v1.1 — inhe ek baar kar lo (app ka code refresh)
+
+Aapka data aa gaya hai (`AVS_JH_001` attendance + `BikeReading` 120.29 → 150.28 = **29.99 KM** ✅).
+Bas 4 chhoti cheezein theek ki hain — inhe lene ke liye **same 3 step** dobara karo:
+
+1. Sheet → **Extensions → Apps Script** → box me **Ctrl+A → Delete**
+2. Naya code copy karo → [Drive](https://drive.google.com/file/d/1bTweRFfmjZKMWeBUTSBZzIsR6xWDl8s-/view) ya [GitHub](apps-script/AVS_App_OneFile.gs) → **paste** → **Ctrl+S**
+3. **Deploy → Manage deployments** → ✏️ pencil → **Version: New version** → **Deploy**
+   *(URL same rahega, phone par kuch nahi badalna)*
+
+Kya theek hua:
+
+| Pehle | Ab |
+|---|---|
+| Bike dropdown me **sabhi** employees aate the | Sirf **HasCompanyBike = Yes** wale |
+| `HasCompanyBike` me `Yes/No` aur `TRUE/FALSE` mix ho jata tha | Dono ek jaisa samjha jata hai |
+| Sheet ke photo cell me **2 URL** chipke the | Chhoti **thumbnail** + poori photo ka link |
+| HR (bina bike) bhi bike log bhar sakta tha | Server bhi **rok deta hai** |
+
+---
+
 ## 📱 Ab roz ka kaam (30 second)
 
 | Kab | Tab | Kya |

@@ -70,6 +70,12 @@ function tzDate_(v) {
   return String(v).substring(0, 10);
 }
 
+/** Yes / YES / TRUE / TRUE-ish ko ek jaisa samjho (sheet me kabhi boolean aa jata hai) */
+function isYes_(v) {
+  var t = String(v).trim().toLowerCase();
+  return t === 'yes' || t === 'y' || t === 'true' || t === 'haan' || t === '1';
+}
+
 /** who is logged in - used for MarkedByEmail + admin checks */
 function userEmail_() {
   var e = '';
@@ -107,27 +113,43 @@ function savePhoto_(payload) {
   var bytes = Utilities.base64Decode(b64);
   var blob = Utilities.newBlob(bytes, type, payload.name || ('photo_' + Date.now() + '.jpg'));
 
-  var folder;
+  var latest = '';
   var it = DriveApp.getFoldersByName(PHOTO_FOLDER);
-  folder = it.hasNext() ? it.next() : DriveApp.createFolder(PHOTO_FOLDER);
+  var folder = it.hasNext() ? it.next() : DriveApp.createFolder(PHOTO_FOLDER);
+
+  // poori photo Drive me
   var file = folder.createFile(blob);
   try {
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   } catch (e) { /* domain may block link sharing - keep private */ }
-  return file.getUrl();
+  latest = file.getUrl();
+
+  // chhoti thumbnail (sheet me embed karne ke liye) -> same folder
+  try {
+    var small = Utilities.newBlob(
+      blob.getAs('image/jpeg').setQuality(35).getBytes(), 'image/jpeg', 'thumb_' + blob.getName());
+    var thumb = folder.createFile(small);
+    try {
+      thumb.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (e2) {}
+    latest = thumb.getUrl() + '\n' + latest;
+  } catch (e3) { /* thumbnail failed - plain URL hi bhej do */ }
+
+  return latest;
 }
 
 /* ------------------------------------------------------------------ reads */
 /** Employees list + today's open rides, for the form */
 function getBootstrap() {
   var employees = rows_(SHEET_EMPLOYEES)
-    .filter(function (e) { return String(e.EmploymentStatus) !== 'Inactive'; })
+    .filter(function (e) { return e.EmployeeID; })
     .map(function (e) {
       return {
         id: String(e.EmployeeID),
-        name: String(e.EmployeeName),
-        bike: String(e.HasCompanyBike).toLowerCase() === 'yes',
-        bikeNo: e.AssignedBikeNo ? String(e.AssignedBikeNo) : ''
+        name: String(e.EmployeeName || e.EmployeeID),
+        bike: isYes_(e.HasCompanyBike),
+        bikeNo: e.AssignedBikeNo ? String(e.AssignedBikeNo) : '',
+        active: String(e.EmploymentStatus || 'Active').toLowerCase() !== 'inactive'
       };
     });
 
@@ -135,7 +157,7 @@ function getBootstrap() {
     employees: employees,
     today: todayStr_(),
     user: userEmail_(),
-    bikes: employees.filter(function (e) { return e.bike; })
+    bikes: employees.filter(function (e) { return e.bike && e.active; })
   };
 }
 
@@ -178,6 +200,13 @@ function saveAttendance(data) {
   try {
     if (!data || !data.employeeId) throw new Error('Employee select karein.');
     var today = todayStr_();
+
+    var emp = rows_(SHEET_EMPLOYEES).filter(function (e) {
+      return String(e.EmployeeID) === String(data.employeeId);
+    })[0];
+    if (emp && String(emp.EmploymentStatus || 'Active').toLowerCase() === 'inactive') {
+      throw new Error('Ye employee Inactive hai - attendance nahi lag sakti.');
+    }
 
     // duplicate guard: same employee + same date
     var dup = rows_(SHEET_ATTENDANCE).filter(function (r) {
@@ -232,6 +261,14 @@ function saveBikeMorning(data) {
   try {
     if (!data || !data.employeeId) throw new Error('Rider select karein.');
     var today = todayStr_();
+
+    var rider = rows_(SHEET_EMPLOYEES).filter(function (e) {
+      return String(e.EmployeeID) === String(data.employeeId);
+    })[0];
+    if (rider && !isYes_(rider.HasCompanyBike)) {
+      throw new Error('Is employee ke paas company bike nahi hai (HasCompanyBike = No).');
+    }
+
     var dup = rows_(SHEET_BIKE).filter(function (r) {
       return String(r.EmployeeID) === String(data.employeeId) && tzDate_(r.ReadingDate) === today;
     });
