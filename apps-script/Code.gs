@@ -10,6 +10,7 @@ var SHEET_EMPLOYEES = 'Employees';
 var SHEET_ATTENDANCE = 'Attendance';
 var SHEET_BIKE = 'BikeReading';
 var SHEET_ADMINS = 'Admins';
+var SHEET_LEAVE = 'LeaveRequests';
 var PHOTO_FOLDER = 'AVS Attendance Photos';
 
 /* ------------------------------------------------------------------ helpers */
@@ -97,11 +98,11 @@ function userEmail_() {
   return e || 'unknown';
 }
 
-function touchAdmin_() {
+function touchAdmin_(whoEmail) {
   try {
     var sh = sheet_(SHEET_ADMINS);
     var emails = rows_(SHEET_ADMINS);
-    var me = userEmail_();
+    var me = whoEmail || userEmail_();
     for (var i = 0; i < emails.length; i++) {
       if (String(emails[i].Email).toLowerCase() === me.toLowerCase()) {
         sh.getRange(emails[i]._row, col_(SHEET_ADMINS, 'LastActive')).setValue(now_());
@@ -262,6 +263,83 @@ function acc_(gps) {
   return (gps && gps.acc !== undefined && gps.acc !== '') ? Number(gps.acc) : '';
 }
 
+/* ------------------------------------------------------- sessions + PIN */
+/**
+ * Login session 6 ghante ke liye cache me rakhte hain.
+ * token = random id; cache me { emp: 'AVS_JH_001'|'', admin: true|false, name: '' }
+ */
+var SESSION_HOURS = 6;
+
+function token_() {
+  return 'avs_' + Utilities.getUuid().replace(/-/g, '');
+}
+
+function sessionSet_(token, sess) {
+  CacheService.getScriptCache().put('S:' + token, JSON.stringify(sess), SESSION_HOURS * 3600);
+}
+
+function sessionGet_(token) {
+  if (!token) return null;
+  var raw = CacheService.getScriptCache().get('S:' + token);
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (e) { return null; }
+}
+
+/** PIN check - Employees!AppPIN (L/M columns) aur Admins!AppPIN (G) */
+function login(data) {
+  var pin = String((data && data.pin) || '').trim();
+  var empId = String((data && data.employeeId) || '').trim();
+  if (!pin) throw new Error('PIN daalein.');
+
+  // 1) admin PIN
+  var admins = rows_(SHEET_ADMINS);
+  for (var i = 0; i < admins.length; i++) {
+    var a = admins[i];
+    if (String(a.AppPIN || '').trim() === pin &&
+        String(a.AdminStatus || 'Active').toLowerCase() !== 'inactive') {
+      var sess = { admin: true, emp: '', name: String(a.AdminName || 'Admin'), email: String(a.Email || '') };
+      var t = token_();
+      sessionSet_(t, sess);
+      touchAdmin_(String(a.Email || ''));
+      return { ok: true, token: t, session: sess };
+    }
+  }
+
+  // 2) employee PIN (employee + PIN dono chahiye)
+  if (empId) {
+    var emps = rows_(SHEET_EMPLOYEES);
+    for (var j = 0; j < emps.length; j++) {
+      var e = emps[j];
+      if (String(e.EmployeeID) === empId && String(e.AppPIN || '').trim() === pin) {
+        var s2 = {
+          admin: false,
+          emp: String(e.EmployeeID),
+          name: String(e.EmployeeName || e.EmployeeID),
+          email: String(e.Email || '')
+        };
+        var t2 = token_();
+        sessionSet_(t2, s2);
+        return { ok: true, token: t2, session: s2 };
+      }
+    }
+    throw new Error('Employee ya PIN galat hai.');
+  }
+
+  throw new Error('PIN galat hai. (Employee ke liye pehle naam chuno, phir PIN daalo.)');
+}
+
+function logout(token) {
+  if (token) CacheService.getScriptCache().remove('S:' + token);
+  return { ok: true };
+}
+
+/** admin-only kaam ke liye guard */
+function mustAdmin_(token) {
+  var s = sessionGet_(token);
+  if (!s || !s.admin) throw new Error('Sirf admin ye kar sakta hai - admin PIN se login karo.');
+  return s;
+}
+
 /* ------------------------------------------------------------------ reads */
 /** Employees list + today's open rides, for the form */
 function getBootstrap() {
@@ -284,7 +362,15 @@ function getBootstrap() {
     employees: employees,
     today: todayStr_(),
     user: userEmail_(),
-    bikes: employees.filter(function (e) { return e.bike && e.active; })
+    bikes: employees.filter(function (e) { return e.bike && e.active; }),
+    districts: rows_('Districts')
+      .filter(function (d) { return d.DistrictID && String(d.Active || 'Yes').toLowerCase() !== 'no'; })
+      .map(function (d) {
+        return {
+          id: String(d.DistrictID),
+          name: String(d.DistrictName || d.DistrictID)
+        };
+      })
   };
 }
 
@@ -325,11 +411,16 @@ function getToday() {
 }
 
 /* ------------------------------------------------------------------ writes */
-function saveAttendance(data) {
+function saveAttendance(token, data) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     if (!data || !data.employeeId) throw new Error('Employee select karein.');
+    var sess = sessionGet_(token);
+    if (!sess) throw new Error('Login expire ho gaya - page refresh karke dobara login karo.');
+    if (!sess.admin && sess.emp && String(sess.emp) !== String(data.employeeId)) {
+      throw new Error('Aap sirf apni hi attendance laga sakte hain (' + sess.emp + ').');
+    }
     var today = todayStr_();
 
     var emp = rows_(SHEET_EMPLOYEES).filter(function (e) {
@@ -376,8 +467,8 @@ function saveAttendance(data) {
         case 'AttendanceDate': return today;
         case 'EmployeeID': return data.employeeId;
         case 'AttendanceStatus': return data.status || 'Present';
-        case 'EntryMode': return 'App Entry';
-        case 'MarkedByEmail': return userEmail_();
+        case 'EntryMode': return sess.admin ? (data.entryMode || 'Admin Manual') : 'App Entry';
+        case 'MarkedByEmail': return sess.email || userEmail_();
         case 'EntryTimestamp': return now_();
         case 'ReasonOrNote': return data.note || '';
         case 'PhotoProof': return photoUrl;
@@ -394,18 +485,23 @@ function saveAttendance(data) {
       }
     });
     sheet.appendRow(row);
-    touchAdmin_();
+    if (sess.admin) touchAdmin_(sess.email);
     return { ok: true, total: total, photo: photoUrl, today: today, address: address };
   } finally {
     lock.releaseLock();
   }
 }
 
-function saveBikeMorning(data) {
+function saveBikeMorning(token, data) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     if (!data || !data.employeeId) throw new Error('Rider select karein.');
+    var sess = sessionGet_(token);
+    if (!sess) throw new Error('Login expire ho gaya - page refresh karke dobara login karo.');
+    if (!sess.admin && sess.emp && String(sess.emp) !== String(data.employeeId)) {
+      throw new Error('Aap sirf apna hi bike log bhar sakte hain.');
+    }
     var today = todayStr_();
 
     var rider = rows_(SHEET_EMPLOYEES).filter(function (e) {
@@ -438,14 +534,15 @@ function saveBikeMorning(data) {
         case 'TotalDistance': return 0;
         case 'FuelAmount': return data.fuel === '' || data.fuel === undefined ? '' : Number(data.fuel);
         case 'PurposeOrRoute': return data.route || '';
-        case 'MarkedByEmail': return userEmail_();
+        case 'MarkedByEmail': return sess.email || userEmail_();
         case 'EntryTimestamp': return now_();
         case 'ApprovalStatus': return 'Pending';
+        case 'Notes': return data.notes || '';
         default: return '';
       }
     });
     sheet.appendRow(row);
-    touchAdmin_();
+    if (sess.admin) touchAdmin_(sess.email);
     return { ok: true, photo: photoUrl, today: today };
   } finally {
     lock.releaseLock();
@@ -453,11 +550,16 @@ function saveBikeMorning(data) {
 }
 
 /** night closing: update today's row for this rider */
-function saveBikeEvening(data) {
+function saveBikeEvening(token, data) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     if (!data || !data.employeeId) throw new Error('Rider select karein.');
+    var sess = sessionGet_(token);
+    if (!sess) throw new Error('Login expire ho gaya - page refresh karke dobara login karo.');
+    if (!sess.admin && sess.emp && String(sess.emp) !== String(data.employeeId)) {
+      throw new Error('Aap sirf apna hi bike log close kar sakte hain.');
+    }
     var today = todayStr_();
     var open = rows_(SHEET_BIKE).filter(function (r) {
       return String(r.EmployeeID) === String(data.employeeId) &&
@@ -483,11 +585,279 @@ function saveBikeEvening(data) {
     if (gps) sh.getRange(rec._row, col_(SHEET_BIKE, 'EveningGPS')).setValue(gps);
     sh.getRange(rec._row, col_(SHEET_BIKE, 'TotalDistance')).setValue(total);
     if (data.notes) sh.getRange(rec._row, col_(SHEET_BIKE, 'Notes')).setValue(data.notes);
+    if (data.fuel !== undefined && data.fuel !== '') {
+      sh.getRange(rec._row, col_(SHEET_BIKE, 'FuelAmount')).setValue(Number(data.fuel));
+    }
 
     return { ok: true, total: total, photo: photoUrl, morning: morning, today: today };
   } finally {
     lock.releaseLock();
   }
+}
+
+
+/* ================================================== ADMIN: dashboard */
+/** Mahine ka summary + district chart data (sirf admin) */
+function getDashboard(token, month) {
+  mustAdmin_(token);
+
+  var t = new Date();
+  var ym = month || Utilities.formatDate(t, Session.getScriptTimeZone(), 'yyyy-MM');
+  var att = rows_(SHEET_ATTENDANCE).filter(function (r) {
+    return String(normDate_(r.AttendanceDate)).indexOf(ym) === 0;
+  });
+  var bikes = rows_(SHEET_BIKE).filter(function (r) {
+    return String(normDate_(r.ReadingDate)).indexOf(ym) === 0;
+  });
+
+  // employee -> district
+  var empMap = {};
+  var distName = {};
+  rows_(SHEET_EMPLOYEES).forEach(function (e) { empMap[String(e.EmployeeID)] = String(e.District || ''); });
+  rows_('Districts').forEach(function (d) { distName[String(d.DistrictID)] = String(d.DistrictName || d.DistrictID); });
+
+  // status counts
+  var statusCount = {};
+  att.forEach(function (r) {
+    var s = String(r.AttendanceStatus || '');
+    statusCount[s] = (statusCount[s] || 0) + 1;
+  });
+
+  // district x status  (chart ke liye)
+  var district = {};
+  att.forEach(function (r) {
+    var dId = empMap[String(r.EmployeeID)] || '(none)';
+    var dName = distName[dId] || dId;
+    if (!district[dName]) district[dName] = {};
+    var st = String(r.AttendanceStatus || '');
+    district[dName][st] = (district[dName][st] || 0) + 1;
+  });
+
+  // bike total km
+  var totalKm = 0, pendingClose = 0, pendingVerify = 0;
+  bikes.forEach(function (r) {
+    totalKm += Number(r.TotalDistance || 0);
+    var closed = r.EveningMeterReading !== '' && r.EveningMeterReading !== null && r.EveningMeterReading !== undefined;
+    if (!closed) pendingClose++;
+    if (String(r.ApprovalStatus || 'Pending') === 'Pending') pendingVerify++;
+  });
+
+  var today = todayStr_();
+  var todayRows = att.filter(function (r) { return normDate_(r.AttendanceDate) === today; });
+
+  return {
+    month: ym,
+    totals: {
+      entries: att.length,
+      today: todayRows.length,
+      present: statusCount['Present'] || 0,
+      absent: statusCount['Absent'] || 0,
+      leave: statusCount['Approved Leave'] || 0,
+      halfday: statusCount['Half Day'] || 0,
+      bikeRows: bikes.length,
+      totalKm: Math.round(totalKm * 100) / 100,
+      pendingClose: pendingClose,
+      pendingVerify: pendingVerify
+    },
+    statusCount: statusCount,
+    district: district,
+    staff: rows_(SHEET_EMPLOYEES).filter(function (e) {
+      return String(e.EmploymentStatus || 'Active').toLowerCase() !== 'inactive';
+    }).length
+  };
+}
+
+/* ================================================== A3: bike approval */
+function getPendingBikes(token) {
+  mustAdmin_(token);
+  var empName = {};
+  rows_(SHEET_EMPLOYEES).forEach(function (e) { empName[String(e.EmployeeID)] = String(e.EmployeeName || e.EmployeeID); });
+  return rows_(SHEET_BIKE)
+    .filter(function (r) { return String(r.ApprovalStatus || 'Pending') === 'Pending'; })
+    .map(function (r) {
+      return {
+        row: r._row,
+        emp: String(r.EmployeeID),
+        name: empName[String(r.EmployeeID)] || String(r.EmployeeID),
+        date: normDate_(r.ReadingDate),
+        bikeNo: String(r.BikeNumber || ''),
+        morning: r.MorningMeterReading,
+        evening: r.EveningMeterReading,
+        total: r.TotalDistance,
+        route: String(r.PurposeOrRoute || ''),
+        photo: String(r.MorningMeterPhoto || '').split('\n').pop(),
+        closed: r.EveningMeterReading !== '' && r.EveningMeterReading !== null && r.EveningMeterReading !== undefined
+      };
+    })
+    .reverse()
+    .slice(0, 100);
+}
+
+function setBikeApproval(token, row, status, note) {
+  mustAdmin_(token);
+  if (['Verified', 'Rejected', 'Pending'].indexOf(status) < 0) throw new Error('Status galat hai.');
+  var sh = sheet_(SHEET_BIKE);
+  var r = Number(row);
+  if (!r || r < 2) throw new Error('Row galat hai.');
+  sh.getRange(r, col_(SHEET_BIKE, 'ApprovalStatus')).setValue(status);
+  if (note) {
+    var cur = sh.getRange(r, col_(SHEET_BIKE, 'Notes')).getValue();
+    sh.getRange(r, col_(SHEET_BIKE, 'Notes')).setValue((cur ? cur + ' | ' : '') + status + ': ' + note);
+  }
+  return { ok: true, status: status };
+}
+
+/* ================================================== B: leave requests */
+function submitLeave(token, data) {
+  var sess = sessionGet_(token);
+  if (!sess) throw new Error('Login expire - dobara login karo.');
+  if (!data || !data.leaveType || !data.startDate || !data.endDate) throw new Error('Leave type, start aur end date daalein.');
+  if (String(data.endDate) < String(data.startDate)) throw new Error('End date start date se pehle nahi ho sakti.');
+  var emp = sess.admin ? String(data.employeeId || '') : String(sess.emp || '');
+  if (!emp) throw new Error('Employee chuno.');
+
+  var sheet = sheet_(SHEET_LEAVE);
+  var head = headers_(SHEET_LEAVE);
+  var row = head.map(function (h) {
+    switch (h) {
+      case 'LeaveRequestID': return 'LV_' + Utilities.getUuid().replace(/-/g, '').substring(0, 10).toUpperCase();
+      case 'EmployeeID': return emp;
+      case 'LeaveType': return data.leaveType;
+      case 'StartDate': return data.startDate;
+      case 'EndDate': return data.endDate;
+      case 'Reason': return data.reason || '';
+      case 'RequestStatus': return 'Pending';
+      case 'ApproverEmail': return '';
+      case 'DecisionDate': return '';
+      case 'AdminNote': return '';
+      default: return '';
+    }
+  });
+  sheet.appendRow(row);
+  return { ok: true };
+}
+
+function getLeaves(token) {
+  var sess = sessionGet_(token);
+  if (!sess) throw new Error('Login expire - dobara login karo.');
+  var empName = {};
+  rows_(SHEET_EMPLOYEES).forEach(function (e) { empName[String(e.EmployeeID)] = String(e.EmployeeName || e.EmployeeID); });
+
+  var list = rows_(SHEET_LEAVE).map(function (r) {
+    return {
+      row: r._row,
+      id: String(r.LeaveRequestID || ''),
+      emp: String(r.EmployeeID),
+      name: empName[String(r.EmployeeID)] || String(r.EmployeeID),
+      type: String(r.LeaveType || ''),
+      start: normDate_(r.StartDate),
+      end: normDate_(r.EndDate),
+      reason: String(r.Reason || ''),
+      status: String(r.RequestStatus || 'Pending'),
+      note: String(r.AdminNote || '')
+    };
+  });
+
+  if (!sess.admin) list = list.filter(function (x) { return x.emp === sess.emp; });
+  return { admin: !!sess.admin, leaves: list.reverse().slice(0, 200) };
+}
+
+function decideLeave(token, row, status, note) {
+  var sess = mustAdmin_(token);
+  if (['Approved', 'Rejected', 'Pending'].indexOf(status) < 0) throw new Error('Status galat hai.');
+  var sh = sheet_(SHEET_LEAVE);
+  var r = Number(row);
+  if (!r || r < 2) throw new Error('Row galat hai.');
+  sh.getRange(r, col_(SHEET_LEAVE, 'RequestStatus')).setValue(status);
+  sh.getRange(r, col_(SHEET_LEAVE, 'ApproverEmail')).setValue(sess.email || '');
+  sh.getRange(r, col_(SHEET_LEAVE, 'DecisionDate')).setValue(todayStr_());
+  if (note) sh.getRange(r, col_(SHEET_LEAVE, 'AdminNote')).setValue(note);
+
+  // Approved leave -> agar us date me attendance absent hai to approve leave kar do
+  if (status === 'Approved') {
+    try {
+      var lv = rows_(SHEET_LEAVE).filter(function (x) { return x._row === r; })[0];
+      if (lv) {
+        var emp = String(lv.EmployeeID);
+        var s0 = normDate_(lv.StartDate), e0 = normDate_(lv.EndDate);
+        var att = sheet_(SHEET_ATTENDANCE);
+        var arows = rows_(SHEET_ATTENDANCE);
+        arows.forEach(function (a) {
+          var d = normDate_(a.AttendanceDate);
+          if (String(a.EmployeeID) === emp && d >= s0 && d <= e0 &&
+              ['Absent', 'Present', 'Half Day'].indexOf(String(a.AttendanceStatus)) >= 0) {
+            att.getRange(a._row, col_(SHEET_ATTENDANCE, 'AttendanceStatus')).setValue('Approved Leave');
+            att.getRange(a._row, col_(SHEET_ATTENDANCE, 'EntryMode')).setValue('Correction');
+            att.getRange(a._row, col_(SHEET_ATTENDANCE, 'ReasonOrNote'))
+               .setValue('Leave approved (' + String(lv.LeaveType || '') + ')');
+          }
+        });
+      }
+    } catch (e) { /* leave apply ho gayi, attendance sync fail hua - report me dikhega */ }
+  }
+  return { ok: true, status: status };
+}
+
+/* ================================================== B: holidays */
+function getHolidays() {
+  var tz = Session.getScriptTimeZone();
+  return rows_('Holidays')
+    .filter(function (h) { return h.HolidayDate; })
+    .map(function (h) {
+      return {
+        date: normDate_(h.HolidayDate),
+        name: String(h.HolidayName || ''),
+        type: String(h.HolidayType || ''),
+        working: isYes_(h.IsWorkingDay),
+        notes: String(h.Notes || '')
+      };
+    })
+    .sort(function (a, b) { return a.date < b.date ? -1 : 1; })
+    .slice(0, 60);
+}
+
+/* ================================================== B: admin corrections */
+/** admin ke liye mahine ki attendance list (edit karne ke liye) */
+function getMonthAttendance(token, month, employeeId) {
+  mustAdmin_(token);
+  var t = new Date();
+  var ym = month || Utilities.formatDate(t, Session.getScriptTimeZone(), 'yyyy-MM');
+  var empName = {};
+  rows_(SHEET_EMPLOYEES).forEach(function (e) { empName[String(e.EmployeeID)] = String(e.EmployeeName || e.EmployeeID); });
+
+  return rows_(SHEET_ATTENDANCE)
+    .filter(function (r) {
+      var d = normDate_(r.AttendanceDate);
+      return d.indexOf(ym) === 0 && (!employeeId || String(r.EmployeeID) === String(employeeId));
+    })
+    .map(function (r) {
+      return {
+        row: r._row,
+        date: normDate_(r.AttendanceDate),
+        emp: String(r.EmployeeID),
+        name: empName[String(r.EmployeeID)] || String(r.EmployeeID),
+        status: String(r.AttendanceStatus || ''),
+        mode: String(r.EntryMode || ''),
+        total: r.TotalDistance,
+        note: String(r.ReasonOrNote || '')
+      };
+    })
+    .sort(function (a, b) { return a.date < b.date ? 1 : -1; })
+    .slice(0, 300);
+}
+
+/** admin ek row ki attendance theek kare */
+function correctAttendance(token, row, status, note) {
+  mustAdmin_(token);
+  var sh = sheet_(SHEET_ATTENDANCE);
+  var r = Number(row);
+  if (!r || r < 2) throw new Error('Row galat hai.');
+  if (status) sh.getRange(r, col_(SHEET_ATTENDANCE, 'AttendanceStatus')).setValue(status);
+  sh.getRange(r, col_(SHEET_ATTENDANCE, 'EntryMode')).setValue('Correction');
+  if (note !== undefined && note !== null) {
+    sh.getRange(r, col_(SHEET_ATTENDANCE, 'ReasonOrNote')).setValue(note);
+  }
+  return { ok: true };
 }
 
 /* ------------------------------------------------------------------ web app */

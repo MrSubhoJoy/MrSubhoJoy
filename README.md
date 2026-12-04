@@ -8,10 +8,11 @@ Employee Attendance & Field Bike Odometer Tracking System — Google Sheets data
 
 | File | Kya hai |
 |---|---|
+| [V2_UPGRADE.md](V2_UPGRADE.md) | 🆕 **v2.0 — Phase A+B** (login, dashboard, approvals, leaves) |
 | [COMPARISON.md](COMPARISON.md) | 🔍 **Spec vs code — kya kam hai** (honest hisaab) |
 | [SETUP_FROM_SCRATCH.md](SETUP_FROM_SCRATCH.md) | ⭐⭐ **SHURU SE SETUP** — 7 steps, 15 minute, har step ka check |
 | [CURRENT_STEP.md](CURRENT_STEP.md) | Chhota version + updates ka log | |
-| **Code (one file)** → [Drive](https://drive.google.com/file/d/1U78tJ7wE9l2avwpQeXjlK98eFQd_TWEi/view) · [GitHub](apps-script/AVS_App_OneFile.gs) | ⭐ **Sirf ye ek file paste karo** — backend + UI dono isi me |
+| **Code (one file)** → [Drive](https://drive.google.com/file/d/17iUG3GCH4uOnmJ7ocOT4u43ogCc3tvLI/view) · [GitHub](apps-script/AVS_App_OneFile.gs) | ⭐ **Sirf ye ek file paste karo** — backend + UI dono isi me |
 | [apps-script/Code.gs](apps-script/Code.gs) + [Index.html](apps-script/Index.html) | Wahi app, 2-file version (optional, advanced) |
 | [RUN_GUIDE.md](RUN_GUIDE.md) | AppSheet version chalane ka tareeka |
 | [VISUAL_GUIDE.md](VISUAL_GUIDE.md) | 5 annotated screenshots (`visual-guide/`) |
@@ -34,6 +35,15 @@ Main admin: **SHUBH BIJAY BAURI** · `mrsubhojoy@gmail.com` · `AVS_JH_011`
 | Data | same spreadsheet | same spreadsheet |
 
 Both write to the same tabs with the same column layout, so you can start with the free app and switch (or run both) later.
+
+## v2.0 features
+
+- **PIN login** — admin + per-employee (6-hour session, `MarkedByEmail` is the real person now)
+- **Roles** — employees see only their own data; server-side guards
+- **Dashboard** — present/absent/leave/half-day, monthly KM, pending verify, district-wise chart, holidays
+- **Approvals** — bike log Verified/Rejected, attendance corrections (EntryMode = Correction)
+- **Leave management** — apply/approve/reject; approval auto-converts that day's marked attendance
+- **District dropdown**, Fuel (₹), Notes, Entry Mode
 
 ## Selfie + GPS attendance (v1.2)
 

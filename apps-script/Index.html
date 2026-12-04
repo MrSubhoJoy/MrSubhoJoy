@@ -62,6 +62,37 @@
   .gps-row{font-size:13px;color:var(--ink);line-height:1.5}
   .gps-actions{margin-top:9px}
   .sm{padding:9px 12px;font-size:13px;width:auto}
+  /* login */
+  #login{max-width:420px;margin:0 auto}
+  .pin{letter-spacing:.4em;font-size:22px;text-align:center;font-weight:700}
+  .who-bar{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:11px;
+           padding:10px 12px;margin-bottom:12px;font-size:13px}
+  .who-bar b{flex:1}
+  .who-bar button{width:auto;padding:7px 11px;font-size:12px;background:#eef1f7;color:var(--ink)}
+  /* dashboard */
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:11px;padding:11px 12px}
+  .kpi span{font-size:11px;color:var(--grey);display:block;text-transform:uppercase;letter-spacing:.03em}
+  .kpi b{font-size:22px;display:block;margin-top:3px}
+  .bars{margin-top:12px}
+  .bar-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:12px}
+  .bar-row .lbl{width:88px;color:var(--grey);flex:none;text-align:right;font-size:11px}
+  .bar-row .track{flex:1;background:#eef1f7;border-radius:5px;height:20px;overflow:hidden}
+  .bar-row .fill{height:100%;border-radius:5px;display:flex;align-items:center;justify-content:flex-end;
+                 padding-right:6px;color:#fff;font-size:11px;font-weight:700;min-width:22px}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--grey)}
+  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:4px}
+  .list-row{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #edf0f5;font-size:13px}
+  .list-row:last-child{border-bottom:0}
+  .list-row .grow{flex:1;min-width:0}
+  .list-row small{color:var(--grey);display:block;font-size:11px;margin-top:2px}
+  .btn-mini{padding:7px 10px;font-size:12px;width:auto;border-radius:8px}
+  .b-ok{background:#e6f6ec;color:#12683d}
+  .b-no{background:#fdeaea;color:#a51d1d}
+  .tabs2{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto}
+  .tab2{white-space:nowrap;padding:8px 12px;border-radius:9px;font-size:12px;font-weight:700;
+        background:#eef1f7;color:var(--grey);cursor:pointer}
+  .tab2.on{background:var(--ink);color:#fff}
   .who{font-size:11px;color:#8b93a6;text-align:center;margin-top:-4px;margin-bottom:12px}
 </style>
 </head>
@@ -72,10 +103,39 @@
 </header>
 
 <div class="wrap">
+
+  <!-- ============ LOGIN ============ -->
+  <section id="login" class="hide">
+    <div class="card">
+      <h2><span class="dot" style="background:var(--blue)"></span> Login</h2>
+      <div class="hint" id="login-hint">Employee: apna naam chuno aur PIN daalo. Admin: sirf PIN.</div>
+
+      <label id="lg-emp-label">Employee <span class="hint" style="font-weight:400">(admin ho to khaali chhodo)</span></label>
+      <select id="lg-emp"><option value="">— Admin login —</option></select>
+
+      <label>PIN <span class="req">*</span></label>
+      <input id="lg-pin" class="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off">
+
+      <div style="margin-top:16px"><button class="b-blue" id="lg-btn">LOGIN</button></div>
+      <div class="msg" id="lg-msg"></div>
+      <div class="hint" style="margin-top:12px">PIN bhool gaye? Sheet ke <b>Employees</b> tab me column <b>L–M</b> (Email / AppPIN) aur <b>Admins</b> tab column <b>G</b> me PIN hai.</div>
+    </div>
+  </section>
+
+  <div id="app" class="hide">
+  <div class="who-bar">
+    <span id="who-ico">👤</span>
+    <b id="who-name">—</b>
+    <button id="logout-btn">Logout</button>
+  </div>
+
   <div class="tabs">
     <div class="tab on" data-tab="attendance">Attendance</div>
     <div class="tab" data-tab="bike">Bike Log</div>
     <div class="tab" data-tab="report">Aaj ka Report</div>
+    <div class="tab admin-only" data-tab="dash">📊 Dashboard</div>
+    <div class="tab admin-only" data-tab="approve">✅ Approve</div>
+    <div class="tab admin-only" data-tab="leaveadmin">🏖️ Leaves</div>
   </div>
 
   <!-- ============ ATTENDANCE ============ -->
@@ -124,6 +184,15 @@
         <div class="hint" id="a-gps-addr"></div>
       </div>
 
+      <div id="a-mode-wrap" class="hide">
+      <label>Entry Mode</label>
+      <select id="a-mode">
+        <option>Admin Manual</option>
+        <option>App Entry</option>
+        <option>Correction</option>
+      </select>
+      </div>
+
       <label>Note</label>
       <textarea id="a-note" placeholder="jaise: Bike se field visit"></textarea>
 
@@ -159,6 +228,12 @@
       <label>Purpose / Route</label>
       <input id="b-route" placeholder="Ranchi - Patratu - Ranchi">
 
+      <label>Fuel Amount (₹)</label>
+      <input id="b-fuel" type="number" step="0.01" inputmode="decimal" placeholder="200">
+
+      <label>Notes</label>
+      <input id="b-notes" placeholder="jaise: petrol dalwaya">
+
       <div style="margin-top:16px"><button class="b-green" id="b-save">SAVE MORNING</button></div>
       <div class="msg" id="b-msg"></div>
     </div>
@@ -185,8 +260,41 @@
 
       <div class="total" id="c-total" style="display:none">Total Distance<b id="c-total-val">0.00 KM</b></div>
 
+      <label>Fuel Amount (₹) <span class="hint" style="font-weight:400">agar aaj fuel liya</span></label>
+      <input id="c-fuel" type="number" step="0.01" inputmode="decimal" placeholder="200">
+
+      <label>Notes</label>
+      <input id="c-notes" placeholder="jaise: site par 4 ghante">
+
       <div style="margin-top:16px"><button class="b-purple" id="c-save">SAVE NIGHT CLOSING</button></div>
       <div class="msg" id="c-msg"></div>
+    </div>
+  </section>
+
+  <!-- ============ MY LEAVE (employee) ============ -->
+  <section id="tab-myleave" class="hide">
+    <div class="card">
+      <h2><span class="dot" style="background:var(--amber)"></span> Leave Apply</h2>
+      <label>Leave Type <span class="req">*</span></label>
+      <select id="lv-type">
+        <option>Casual Leave</option>
+        <option>Sick Leave</option>
+        <option>Earned Leave</option>
+        <option>Comp Off</option>
+        <option>Unpaid Leave</option>
+      </select>
+      <div class="row">
+        <div><label>Start Date <span class="req">*</span></label><input id="lv-start" type="date"></div>
+        <div><label>End Date <span class="req">*</span></label><input id="lv-end" type="date"></div>
+      </div>
+      <label>Reason</label>
+      <textarea id="lv-reason" placeholder="jaise: gaon me shaadi"></textarea>
+      <div style="margin-top:14px"><button class="b-blue" id="lv-send">LEAVE REQUEST BHEJO</button></div>
+      <div class="msg" id="lv-msg"></div>
+    </div>
+    <div class="card">
+      <h2>Meri Leaves</h2>
+      <div id="lv-list"></div>
     </div>
   </section>
 
@@ -212,15 +320,104 @@
     </div>
   </section>
 
+  <!-- ============ DASHBOARD (admin) ============ -->
+  <section id="tab-dash" class="hide">
+    <div class="card">
+      <h2><span class="dot" style="background:var(--blue)"></span> <span id="dash-month">—</span></h2>
+      <div class="kpis">
+        <div class="kpi"><span>Present</span><b style="color:var(--green)" id="k-present">0</b></div>
+        <div class="kpi"><span>Absent</span><b style="color:var(--red)" id="k-absent">0</b></div>
+        <div class="kpi"><span>Leave</span><b style="color:var(--amber)" id="k-leave">0</b></div>
+        <div class="kpi"><span>Half Day</span><b id="k-half">0</b></div>
+        <div class="kpi"><span>Total KM</span><b style="color:var(--purple)" id="k-km">0</b></div>
+        <div class="kpi"><span>Pending verify</span><b style="color:var(--amber)" id="k-pend">0</b></div>
+      </div>
+      <div class="hint" id="dash-sub">—</div>
+    </div>
+
+    <div class="card">
+      <h2>District-wise Attendance</h2>
+      <div class="bars" id="dash-bars"></div>
+      <div class="legend">
+        <span><i style="background:#16804c"></i>Present</span>
+        <span><i style="background:#d62828"></i>Absent</span>
+        <span><i style="background:#c67a00"></i>Approved Leave</span>
+        <span><i style="background:#1767d2"></i>Half Day</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Holidays</h2>
+      <div id="dash-holidays"></div>
+    </div>
+  </section>
+
+  <!-- ============ APPROVE (admin) ============ -->
+  <section id="tab-approve" class="hide">
+    <div class="card">
+      <h2><span class="dot" style="background:var(--green)"></span> Bike Log Verify</h2>
+      <div class="hint">Rider ka log check karke Verified / Rejected karo.</div>
+      <div id="ap-bikes" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h2>Attendance Correction</h2>
+      <div class="hint">Galti ho gayi? Yahan se status badlo (EntryMode = Correction ho jayega).</div>
+      <div id="ap-att" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- ============ LEAVES (admin) ============ -->
+  <section id="tab-leaveadmin" class="hide">
+    <div class="card">
+      <h2><span class="dot" style="background:var(--amber)"></span> Leave Requests</h2>
+      <div class="tabs2">
+        <div class="tab2 on" data-lfilter="Pending">Pending</div>
+        <div class="tab2" data-lfilter="all">Sab</div>
+        <div class="tab2" data-lfilter="Approved">Approved</div>
+        <div class="tab2" data-lfilter="Rejected">Rejected</div>
+      </div>
+      <div id="lv-admin-list"></div>
+    </div>
+  </section>
+
   <div class="who" id="who"></div>
+  </div><!-- /#app -->
 </div>
 
 <script>
 var STATE = {
   boot:null, today:null,
   bikePhoto:null, bikeEveningPhoto:null, attPhoto:null,
-  gps: { att:null, bikeM:null, bikeE:null }
+  gps: { att:null, bikeM:null, bikeE:null },
+  token:null, session:null,
+  dash:null, pending:null, leaves:null, leaveFilter:'Pending',
+  empList:[]
 };
+
+/* ---------------- session ---------------- */
+function saveSession(token, sess){
+  STATE.token = token; STATE.session = sess;
+  try {
+    localStorage.setItem('avs_token', token);
+    localStorage.setItem('avs_sess', JSON.stringify(sess));
+  } catch(e){}
+}
+
+function clearSession(){
+  STATE.token = null; STATE.session = null;
+  try { localStorage.removeItem('avs_token'); localStorage.removeItem('avs_sess'); } catch(e){}
+}
+
+function restoreSession(){
+  try {
+    var t = localStorage.getItem('avs_token');
+    var s0 = localStorage.getItem('avs_sess');
+    if (t && s0){ STATE.token = t; STATE.session = JSON.parse(s0); return true; }
+  } catch(e){}
+  return false;
+}
+
+function isAdmin(){ return !!(STATE.session && STATE.session.admin); }
 
 /* ------------------------------------------------------------------ GPS */
 /**
@@ -263,16 +460,7 @@ function showMsg(id, text, ok){
 }
 
 /* ---------------- tabs ---------------- */
-document.querySelectorAll('.tab').forEach(function(t){
-  t.addEventListener('click', function(){
-    document.querySelectorAll('.tab').forEach(function(x){ x.classList.remove('on'); });
-    t.classList.add('on');
-    ['attendance','bike','report'].forEach(function(n){
-      el('tab-'+n).classList.toggle('hide', n !== t.dataset.tab);
-    });
-    if (t.dataset.tab === 'report') loadReport();
-  });
-});
+/* tab wiring - wireTab() neeche define hai */
 
 /* ---------------- photo pickers ---------------- */
 function wirePhoto(inputId, boxId, key, onChange){
@@ -311,6 +499,293 @@ function calcTotal(morningId, eveningId, boxId, valId){
   return null;
 }
 
+/* ---------------- login ---------------- */
+el('lg-btn').addEventListener('click', function(){
+  var btn = el('lg-btn'); btn.disabled = true; btn.textContent = 'CHECK...';
+  google.script.run.withSuccessHandler(function(res){
+    btn.disabled = false; btn.textContent = 'LOGIN';
+    if (res && res.ok){
+      saveSession(res.token, res.session);
+      showApp(res.session);
+    } else showMsg('lg-msg', (res && res.error) || 'PIN galat hai.', false);
+  }).withFailureHandler(function(err){
+    btn.disabled = false; btn.textContent = 'LOGIN';
+    showMsg('lg-msg', err.message.replace('Exception: ',''), false);
+  }).login({ employeeId: el('lg-emp').value, pin: el('lg-pin').value });
+});
+
+el('lg-pin').addEventListener('keydown', function(e){ if (e.key === 'Enter') el('lg-btn').click(); });
+
+el('logout-btn').addEventListener('click', function(){
+  google.script.run.withSuccessHandler(function(){
+    clearSession();
+    el('app').classList.add('hide');
+    el('login').classList.remove('hide');
+    el('lg-pin').value = '';
+  }).logout(STATE.token);
+});
+
+function showApp(sess){
+  el('login').classList.add('hide');
+  el('app').classList.remove('hide');
+  el('who-name').textContent = sess.name + (sess.admin ? '  (Admin)' : '');
+  el('who-ico').textContent = sess.admin ? '🛡️' : '👤';
+
+  document.querySelectorAll('.admin-only').forEach(function(t){
+    t.classList.toggle('hide', !sess.admin);
+  });
+  // employees ko apni leave tab
+  var empTab = document.querySelector('[data-tab="myleave"]');
+  if (!empTab && !sess.admin){
+    var d = document.createElement('div');
+    d.className = 'tab'; d.dataset.tab = 'myleave'; d.textContent = '🏖️ Meri Leave';
+    document.querySelector('.tabs').appendChild(d);
+    wireTab(d);
+  }
+  if (sess.admin){
+    var e = document.querySelector('[data-tab="myleave"]');
+    if (e) e.remove();
+  }
+  // employee ko employee select fix
+  if (!sess.admin && sess.emp){
+    el('a-emp').value = sess.emp;
+    el('a-emp').disabled = true;
+    if (el('b-emp')) el('b-emp').value = sess.emp;
+    if (el('c-emp')) el('c-emp').value = sess.emp;
+  }
+  if (sess.admin) loadDashboard();
+  applyRoleUi();
+}
+
+function wireTab(t){
+  t.addEventListener('click', function(){
+    document.querySelectorAll('.tab').forEach(function(x){ x.classList.remove('on'); });
+    t.classList.add('on');
+    ['attendance','bike','report','dash','approve','leaveadmin','myleave'].forEach(function(n){
+      var sec = el('tab-'+n); if (sec) sec.classList.toggle('hide', n !== t.dataset.tab);
+    });
+    var name = t.dataset.tab;
+    if (name === 'report') loadReport();
+    if (name === 'dash') loadDashboard();
+    if (name === 'approve') loadPending();
+    if (name === 'leaveadmin') loadLeaves();
+    if (name === 'myleave') loadMyLeaves();
+  });
+}
+
+
+/* ================================================================ DASHBOARD */
+function moneyOrNum(v){ return (v===null||v===undefined||v==='') ? 0 : Number(v); }
+
+function loadDashboard(){
+  if (!isAdmin()) return;
+  google.script.run.withSuccessHandler(function(d){
+    STATE.dash = d;
+    el('dash-month').textContent = 'Month: ' + d.month + '  ·  Staff: ' + d.staff;
+    el('k-present').textContent = d.totals.present;
+    el('k-absent').textContent = d.totals.absent;
+    el('k-leave').textContent = d.totals.leave;
+    el('k-half').textContent = d.totals.halfday;
+    el('k-km').textContent = d.totals.totalKm.toFixed(0) + ' KM';
+    el('k-pend').textContent = d.totals.pendingVerify;
+    el('dash-sub').textContent = d.totals.entries + ' attendance entries · ' + d.totals.bikeRows +
+      ' bike logs · ' + d.totals.pendingClose + ' ride closing pending';
+
+    // district bars (stacked by status)
+    var names = Object.keys(d.district).sort();
+    var maxTotal = 1;
+    names.forEach(function(n){
+      var t = 0; Object.keys(d.district[n]).forEach(function(k){ t += d.district[n][k]; });
+      if (t > maxTotal) maxTotal = t;
+    });
+    var colors = { 'Present':'#16804c', 'Absent':'#d62828', 'Approved Leave':'#c67a00', 'Half Day':'#1767d2',
+                   'Sunday Duty':'#0f766e', 'Holiday Duty':'#5a3c96' };
+    var html = '';
+    if (!names.length) html = '<div class="hint">Is mahine koi entry nahi.</div>';
+    names.forEach(function(n){
+      var row = d.district[n], total = 0;
+      Object.keys(row).forEach(function(k){ total += row[k]; });
+      var segs = Object.keys(row).map(function(k){
+        var w = (row[k] / maxTotal) * 100;
+        var c = colors[k] || '#8b93a6';
+        return '<div style="width:'+w+'%;background:'+c+'" title="'+esc(k)+': '+row[k]+'">'+
+               (w > 9 ? row[k] : '') + '</div>';
+      }).join('');
+      html += '<div class="bar-row"><div class="lbl">'+esc(n)+'</div>' +
+              '<div class="track" style="display:flex">'+segs+'</div>' +
+              '<div style="width:26px;text-align:right;font-weight:700">'+total+'</div></div>';
+    });
+    el('dash-bars').innerHTML = html;
+
+    // holidays
+    google.script.run.withSuccessHandler(function(hs){
+      var today = new Date().toISOString().substring(0,10);
+      var next = hs.filter(function(h){ return h.date >= today; }).slice(0,6);
+      if (!next.length) next = hs.slice(0,6);
+      el('dash-holidays').innerHTML = next.map(function(h){
+        return '<div class="list-row"><div class="grow"><b>' + esc(h.name) + '</b>' +
+               '<small>' + esc(h.date) + ' · ' + esc(h.type) + '</small></div>' +
+               (h.working ? '<span class="pill p-closed">Working</span>' : '<span class="pill p-pending">Holiday</span>') +
+               '</div>';
+      }).join('') || '<div class="hint">Holidays tab khaali hai.</div>';
+    }).getHolidays();
+  }).withFailureHandler(function(err){
+    el('dash-bars').innerHTML = '<div class="msg err" style="display:block">' + esc(err.message.replace('Exception: ','')) + '</div>';
+  }).getDashboard(STATE.token);
+}
+
+/* ================================================================ APPROVE */
+function loadPending(){
+  if (!isAdmin()) return;
+
+  google.script.run.withSuccessHandler(function(list){
+    STATE.pending = list;
+    if (!list.length){
+      el('ap-bikes').innerHTML = '<div class="hint">Sab verify ho gaya ✅</div>';
+      return;
+    }
+    el('ap-bikes').innerHTML = list.map(function(b){
+      return '<div class="list-row">' +
+        '<div class="grow"><b>' + esc(b.name) + '</b> <small>' + esc(b.date) + ' · ' + esc(b.bikeNo) + '</small>' +
+        '<small>' + (b.morning||'—') + ' → ' + (b.closed ? (b.evening + ' = ' + Number(b.total).toFixed(2) + ' KM') : 'closing pending') +
+        (b.route ? ' · ' + esc(b.route) : '') + '</small></div>' +
+        '<button class="btn-mini b-ok" data-ver="'+b.row+'">✓</button>' +
+        '<button class="btn-mini b-no" data-rej="'+b.row+'">✗</button>' +
+        '</div>';
+    }).join('');
+    el('ap-bikes').querySelectorAll('[data-ver]').forEach(function(btn){
+      btn.addEventListener('click', function(){ setApproval(btn.dataset.ver, 'Verified'); });
+    });
+    el('ap-bikes').querySelectorAll('[data-rej]').forEach(function(btn){
+      btn.addEventListener('click', function(){ setApproval(btn.dataset.rej, 'Rejected'); });
+    });
+  }).withFailureHandler(function(err){
+    el('ap-bikes').innerHTML = '<div class="msg err" style="display:block">' + esc(err.message.replace('Exception: ','')) + '</div>';
+  }).getPendingBikes(STATE.token);
+
+  google.script.run.withSuccessHandler(function(list){
+    if (!list.length){ el('ap-att').innerHTML = '<div class="hint">Is mahine koi entry nahi.</div>'; return; }
+    el('ap-att').innerHTML = list.slice(0,40).map(function(a){
+      var opts = ['Present','Absent','Half Day','Approved Leave','Sunday Duty','Holiday Duty'].map(function(x){
+        return '<option'+(x===a.status?' selected':'')+'>'+x+'</option>';
+      }).join('');
+      return '<div class="list-row"><div class="grow"><b>' + esc(a.name) + '</b>' +
+             '<small>' + esc(a.date) + ' · ' + esc(a.mode) + (a.total ? ' · ' + a.total + ' KM' : '') + '</small></div>' +
+             '<select class="btn-mini" data-arc="'+a.row+'" style="width:auto;padding:7px;font-size:12px">'+opts+'</select></div>';
+    }).join('');
+    el('ap-att').querySelectorAll('[data-arc]').forEach(function(sel){
+      sel.addEventListener('change', function(){
+        var row = sel.dataset.arc;
+        google.script.run.withSuccessHandler(function(){
+          sel.style.borderColor = '#16804c';
+          setTimeout(function(){ sel.style.borderColor = '#c8cfdb'; }, 1200);
+          loadDashboard();
+        }).withFailureHandler(function(e){ alert(e.message.replace('Exception: ','')); })
+          .correctAttendance(STATE.token, row, sel.value, 'Admin correction');
+      });
+    });
+  }).withFailureHandler(function(){ el('ap-att').innerHTML = '<div class="hint">load nahi hua</div>'; })
+    .getMonthAttendance(STATE.token, null, null);
+}
+
+function setApproval(row, status){
+  google.script.run.withSuccessHandler(function(){
+    loadPending(); loadDashboard();
+  }).withFailureHandler(function(e){ alert(e.message.replace('Exception: ','')); })
+    .setBikeApproval(STATE.token, row, status, '');
+}
+
+/* ================================================================ LEAVES (admin) */
+function loadLeaves(){
+  if (!isAdmin()) return;
+  google.script.run.withSuccessHandler(function(res){
+    STATE.leaves = res.leaves;
+    renderLeaves();
+  }).withFailureHandler(function(err){
+    el('lv-admin-list').innerHTML = '<div class="msg err" style="display:block">' + esc(err.message.replace('Exception: ','')) + '</div>';
+  }).getLeaves(STATE.token);
+}
+
+function renderLeaves(){
+  var f = STATE.leaveFilter || 'Pending';
+  var list = (STATE.leaves || []).filter(function(l){ return f === 'all' || l.status === f; });
+  if (!list.length){ el('lv-admin-list').innerHTML = '<div class="hint">Koi request nahi.</div>'; return; }
+  el('lv-admin-list').innerHTML = list.map(function(l){
+    var pill = l.status === 'Approved' ? 'p-present' : (l.status === 'Rejected' ? 'p-absent' : 'p-pending');
+    return '<div class="list-row"><div class="grow"><b>' + esc(l.name) + '</b> ' +
+      '<span class="pill '+pill+'">'+esc(l.status)+'</span>' +
+      '<small>' + esc(l.type) + ' · ' + esc(l.start) + ' → ' + esc(l.end) + '</small>' +
+      (l.reason ? '<small>“' + esc(l.reason) + '”</small>' : '') + '</div>' +
+      (l.status === 'Pending'
+        ? '<button class="btn-mini b-ok" data-lok="'+l.row+'">✓</button><button class="btn-mini b-no" data-lno="'+l.row+'">✗</button>'
+        : '') +
+      '</div>';
+  }).join('');
+  el('lv-admin-list').querySelectorAll('[data-lok]').forEach(function(b){
+    b.addEventListener('click', function(){ decideLeave(b.dataset.lok, 'Approved'); });
+  });
+  el('lv-admin-list').querySelectorAll('[data-lno]').forEach(function(b){
+    b.addEventListener('click', function(){ decideLeave(b.dataset.lno, 'Rejected'); });
+  });
+}
+
+function decideLeave(row, status){
+  google.script.run.withSuccessHandler(function(){
+    loadLeaves(); loadDashboard();
+  }).withFailureHandler(function(e){ alert(e.message.replace('Exception: ','')); })
+    .decideLeave(STATE.token, row, status, '');
+}
+
+document.querySelectorAll('[data-lfilter]').forEach(function(t){
+  t.addEventListener('click', function(){
+    document.querySelectorAll('[data-lfilter]').forEach(function(x){ x.classList.remove('on'); });
+    t.classList.add('on');
+    STATE.leaveFilter = t.dataset.lfilter;
+    renderLeaves();
+  });
+});
+
+/* ================================================================ MY LEAVE (employee) */
+function loadMyLeaves(){
+  google.script.run.withSuccessHandler(function(res){
+    var list = res.leaves || [];
+    if (!list.length){ el('lv-list').innerHTML = '<div class="hint">Abhi koi leave request nahi.</div>'; return; }
+    el('lv-list').innerHTML = list.map(function(l){
+      var pill = l.status === 'Approved' ? 'p-present' : (l.status === 'Rejected' ? 'p-absent' : 'p-pending');
+      return '<div class="list-row"><div class="grow"><b>' + esc(l.type) + '</b> <span class="pill '+pill+'">'+esc(l.status)+'</span>' +
+        '<small>' + esc(l.start) + ' → ' + esc(l.end) + '</small>' +
+        (l.note ? '<small>Admin: ' + esc(l.note) + '</small>' : '') + '</div></div>';
+    }).join('');
+  }).getLeaves(STATE.token);
+}
+
+el('lv-send').addEventListener('click', function(){
+  var btn = el('lv-send'); btn.disabled = true; btn.textContent = 'BHEJ RAHE HAIN...';
+  google.script.run.withSuccessHandler(function(res){
+    btn.disabled = false; btn.textContent = 'LEAVE REQUEST BHEJO';
+    if (res && res.ok){
+      showMsg('lv-msg', 'Request bhej di. Admin approve karega to attendance me "Approved Leave" aa jayega.', true);
+      el('lv-reason').value = '';
+      loadMyLeaves();
+    } else showMsg('lv-msg', (res && res.error) || 'Nahi gaya.', false);
+  }).withFailureHandler(function(err){
+    btn.disabled = false; btn.textContent = 'LEAVE REQUEST BHEJO';
+    showMsg('lv-msg', err.message.replace('Exception: ',''), false);
+  }).submitLeave(STATE.token, {
+    leaveType: el('lv-type').value,
+    startDate: el('lv-start').value,
+    endDate: el('lv-end').value,
+    reason: el('lv-reason').value
+  });
+});
+
+/* init ke andar admin-only fields chhupao */
+function applyRoleUi(){
+  var admin = isAdmin();
+  var w = el('a-mode-wrap');
+  if (w) w.classList.toggle('hide', !admin);
+}
+
 /* ---------------- init ---------------- */
 function init(){
   el('sub').textContent = 'loading...';
@@ -327,7 +802,19 @@ function init(){
     }).join('') || '<option value="">koi bike rider nahi</option>';
 
     el('sub').textContent = 'Aaj: ' + boot.today;
-    el('who').textContent = 'Logged in: ' + boot.user;
+    el('who').textContent = '';
+
+    // district dropdown ke liye boot data
+    STATE.empList = boot.employees;
+
+    // saare tabs ke click handlers
+    document.querySelectorAll('.tab').forEach(wireTab);
+
+    // login screen ka employee dropdown (sirf active staff)
+    el('lg-emp').innerHTML = '<option value="">— Admin login —</option>' +
+      boot.employees.filter(function(e){ return e.active; }).map(function(e){
+        return '<option value="'+e.id+'">'+esc(e.id)+' - '+esc(e.name)+'</option>';
+      }).join('');
 
     wirePhoto('a-photo','a-photo-box','attPhoto');
     el('a-gps-btn').addEventListener('click', function(){
@@ -343,6 +830,13 @@ function init(){
     // employee badalne par uski detail dikhao
     el('a-emp').addEventListener('change', showEmpInfo);
     showEmpInfo();
+
+    // session pehle se hai? warna login dikhao
+    if (restoreSession()){
+      showApp(STATE.session);
+    } else {
+      el('login').classList.remove('hide');
+    }
 
     // page khulte hi location maango (attendance ke liye)
     grabLocation('att', 'a-gps-text', 'a-gps', 'a-gps-addr', 'a-gps-btn');
@@ -386,6 +880,7 @@ el('a-save').addEventListener('click', function(){
     morningMeter: el('a-morning').value,
     eveningMeter: el('a-evening').value,
     note: el('a-note').value,
+    entryMode: el('a-mode') ? el('a-mode').value : 'Admin Manual',
     photo: STATE.attPhoto,
     gps: STATE.gps.att
   };
@@ -404,7 +899,7 @@ el('a-save').addEventListener('click', function(){
   }).withFailureHandler(function(err){
     btn.disabled = false; btn.textContent = 'SAVE ATTENDANCE';
     showMsg('a-msg', err.message, false);
-  }).saveAttendance(data);
+  }).saveAttendance(STATE.token, data);
 });
 
 /* ---------------- bike morning ---------------- */
@@ -423,6 +918,8 @@ el('b-save').addEventListener('click', function(){
     bikeNo: el('b-bikeno').value,
     morningMeter: el('b-morning').value,
     route: el('b-route').value,
+    fuel: el('b-fuel').value,
+    notes: el('b-notes').value,
     photo: STATE.bikePhoto,
     gps: STATE.gps.bikeM
   };
@@ -430,13 +927,13 @@ el('b-save').addEventListener('click', function(){
     btn.disabled = false; btn.textContent = 'SAVE MORNING';
     if (res && res.ok){
       showMsg('b-msg','Morning save ho gaya. Shaam ko "Night Closing" me evening reading daalein.', true);
-      el('b-morning').value=''; el('b-route').value=''; el('b-photo').value='';
+      el('b-morning').value=''; el('b-route').value=''; el('b-photo').value=''; el('b-fuel').value=''; el('b-notes').value='';
       el('b-photo-box').innerHTML='Tap karke photo lo / chuno'; STATE.bikePhoto=null;
       loadReport();
     } else showMsg('b-msg', (res && res.error) || 'Save nahi hua.', false);
   }).withFailureHandler(function(err){
     btn.disabled = false; btn.textContent = 'SAVE MORNING'; showMsg('b-msg', err.message, false);
-  }).saveBikeMorning(data);
+  }).saveBikeMorning(STATE.token, data);
 });
 
 /* ---------------- bike evening ---------------- */
@@ -467,6 +964,8 @@ el('c-save').addEventListener('click', function(){
   var data = {
     employeeId: el('c-emp').value,
     eveningMeter: el('c-evening').value,
+    fuel: el('c-fuel').value,
+    notes: el('c-notes').value,
     photo: STATE.bikeEveningPhoto,
     gps: STATE.gps.bikeE
   };
@@ -474,14 +973,14 @@ el('c-save').addEventListener('click', function(){
     btn.disabled = false; btn.textContent = 'SAVE NIGHT CLOSING';
     if (res && res.ok){
       showMsg('c-msg','Close ho gaya. Total distance: ' + Number(res.total).toFixed(2) + ' KM', true);
-      el('c-evening').value=''; el('c-photo').value='';
+      el('c-evening').value=''; el('c-photo').value=''; el('c-fuel').value=''; el('c-notes').value='';
       el('c-photo-box').innerHTML='Tap karke photo lo / chuno'; STATE.bikeEveningPhoto=null;
       el('c-total').style.display='none';
       loadReport();
     } else showMsg('c-msg', (res && res.error) || 'Save nahi hua.', false);
   }).withFailureHandler(function(err){
     btn.disabled = false; btn.textContent = 'SAVE NIGHT CLOSING'; showMsg('c-msg', err.message, false);
-  }).saveBikeEvening(data);
+  }).saveBikeEvening(STATE.token, data);
 });
 
 /* ---------------- report ---------------- */
