@@ -98,6 +98,12 @@ def legend(d, x, y, w, items, title="Kahan click karna hai"):
 
 
 def paste_scaled(canvas, path, x, y, w):
+    if not os.path.exists(path):
+        d = ImageDraw.Draw(canvas)
+        d.rectangle([x, y, x + w, y + int(w * 0.6)], fill=(248, 249, 252), outline=LINE, width=2)
+        d.text((x + 16, y + 16), "screenshot source missing - text/annotations only",
+               font=font(13), fill=GREY)
+        return int(w * 0.6)
     im = Image.open(path).convert("RGB")
     h = int(im.height * (w / im.width))
     im = im.resize((w, h), Image.LANCZOS)
@@ -474,9 +480,71 @@ def build_dashboard():
     print("05_dashboard_whatsapp.png")
 
 
+
+# ---------------------------------------------------------------- image 0: start here
+def build_start_here():
+    W, H = 1200, 760
+    c = Image.new("RGB", (W, H), (255, 255, 255))
+    d = header(c, "SIRF 3 KAAM - bas itna hi", "baaki sab baad me. pehle ye teen.")
+
+    cards = [
+        ("1", "SHEET KHOLO", "neeche wala link phone/laptop me kholo\n9 tabs dikhne chahiye", BLUE),
+        ("2", "APPSHEET ME APP BANAO", "appsheet.com > + Create > App\n> Start with existing data", (15, 110, 90)),
+        ("3", "PHONE PAR CHALAO", "Manage > Deploy > Install link\n> phone me kholo > Add to Home Screen", (90, 60, 150)),
+    ]
+    cw, gap = 350, 40
+    x0 = (W - (cw * 3 + gap * 2)) / 2
+    for i, (num, title, body, col) in enumerate(cards):
+        x = x0 + i * (cw + gap)
+        y = 150
+        d.rounded_rectangle([x, y, x + cw, y + 430], radius=18, fill=(255, 255, 255), outline=LINE, width=3)
+        d.rounded_rectangle([x, y, x + cw, y + 96], radius=18, fill=col)
+        d.rectangle([x, y + 70, x + cw, y + 96], fill=col)
+        d.ellipse([x + cw / 2 - 34, y + 14, x + cw / 2 + 34, y + 82], fill=(255, 255, 255))
+        f = font(40, True)
+        d.text((x + cw / 2 - text_len(d, num, f) / 2, y + 22), num, font=f, fill=col)
+        d.text((x + 24, y + 112), title, font=font(20, True), fill=INK)
+        for j, ln in enumerate(body.split("\n")):
+            d.text((x + 24, y + 150 + j * 26), ln, font=font(15), fill=GREY)
+
+        # mini illustration
+        if i == 0:
+            for k, nm in enumerate(["Employees", "Attendance", "BikeReading", "Districts"]):
+                d.rounded_rectangle([x + 24, y + 230 + k * 42, x + cw - 24, y + 264 + k * 42],
+                                    radius=6, fill=(240, 247, 255), outline=(160, 190, 230), width=1)
+                d.text((x + 36, y + 238 + k * 42), nm, font=font(14, True), fill=BLUE)
+        elif i == 1:
+            d.rounded_rectangle([x + 24, y + 230, x + cw - 24, y + 268], radius=8, fill=col)
+            d.text((x + 46, y + 240), "+ Create", font=font(16, True), fill=(255, 255, 255))
+            for k, nm in enumerate(["Start with existing data", "Google Sheets", "AVS Employee Attendance"]):
+                d.rounded_rectangle([x + 24, y + 286 + k * 46, x + cw - 24, y + 322 + k * 46],
+                                    radius=8, fill=(255, 255, 255), outline=(190, 200, 215), width=2)
+                d.text((x + 36, y + 294 + k * 46), nm, font=font(13), fill=INK)
+        else:
+            px, py, pw, ph = x + cw / 2 - 78, y + 224, 156, 190
+            d.rounded_rectangle([px, py, px + pw, py + ph], radius=18, fill=(250, 251, 254), outline=(170, 180, 200), width=3)
+            d.rectangle([px, py, px + pw, py + 42], fill=col)
+            d.text((px + 14, py + 10), "AVS Attendance", font=font(11, True), fill=(255, 255, 255))
+            for k in range(3):
+                d.rounded_rectangle([px + 12, py + 56 + k * 40, px + pw - 12, py + 88 + k * 40],
+                                    radius=6, fill=(255, 255, 255), outline=(210, 216, 228), width=1)
+                d.text((px + 20, py + 63 + k * 40), ["Mark", "Bike", "Report"][k], font=font(11), fill=GREY)
+
+    d.text((60, H - 122), "BAS. Isse aage kuch karne ki zarurat nahi - app ban jayega aur chalne lagega.",
+           font=font(21, True), fill=INK)
+    d.text((60, H - 84), "AppSheet kholna bhi mushkil lage to neeche wala (free web app) use karein - usme sheet ke alawa kuch nahi chahiye.",
+           font=font(15), fill=GREY)
+    d.text((60, H - 50), "free web app: Extensions > Apps Script > paste Code.gs + Index.html > Deploy > 3 clicks",
+           font=font(15, True), fill=GREEN)
+    c.save(os.path.join(OUT, "00_start_here.png"))
+    print("00_start_here.png")
+
+
 if __name__ == "__main__":
-    build_create_app()
-    build_editor_map()
-    build_column_panel()
-    build_mockups()
+    build_start_here()
+    if os.path.isdir(SRC):          # annotated Google screenshots need image-search/
+        build_create_app()
+        build_editor_map()
+        build_column_panel()
+    build_mockups()                  # pure drawings - always
     build_dashboard()

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AVS Employee Attendance</title>
+<style>
+  :root{
+    --ink:#1a1a2e; --grey:#6e7687; --line:#dfe3ea; --blue:#1767d2;
+    --green:#16804c; --red:#d62828; --amber:#c67a00; --purple:#5a3c96; --bg:#f4f6fa;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:80px}
+  header{background:var(--ink);color:#fff;padding:16px 18px}
+  header h1{margin:0;font-size:18px;font-weight:700}
+  header p{margin:4px 0 0;font-size:12px;color:#b9c1d4}
+  .wrap{max-width:520px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .card h2{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  label{display:block;font-size:12px;font-weight:700;color:var(--grey);margin:12px 0 6px}
+  label .req{color:var(--red)}
+  input,select,textarea{width:100%;padding:12px;border:1.5px solid #c8cfdb;border-radius:10px;font-size:15px;background:#fbfcfe;font-family:inherit}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);background:#fff}
+  textarea{min-height:64px;resize:vertical}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  button{border:0;border-radius:11px;padding:14px;font-size:15px;font-weight:700;width:100%;cursor:pointer;font-family:inherit}
+  button:active{transform:scale(.99)}
+  .b-blue{background:var(--blue);color:#fff}
+  .b-green{background:var(--green);color:#fff}
+  .b-purple{background:var(--purple);color:#fff}
+  .b-wa{background:#25d366;color:#0a2a14}
+  .b-ghost{background:#eef1f7;color:var(--ink)}
+  button:disabled{opacity:.55}
+  .tabs{display:flex;gap:6px;margin-bottom:14px}
+  .tab{flex:1;text-align:center;padding:11px 6px;border-radius:11px;font-size:13px;font-weight:700;background:#eef1f7;color:var(--grey);cursor:pointer}
+  .tab.on{background:var(--ink);color:#fff}
+  .thumb{width:100%;height:120px;border:1.5px dashed #b9c3d4;border-radius:10px;display:flex;align-items:center;justify-content:center;
+         color:var(--grey);font-size:13px;background:#fbfcfe;overflow:hidden;position:relative}
+  .thumb img{width:100%;height:100%;object-fit:cover}
+  .hint{font-size:11.5px;color:var(--grey);margin-top:6px;line-height:1.5}
+  .total{background:#eaf7ef;border:1.5px solid #8fd0ab;border-radius:10px;padding:12px;margin-top:12px}
+  .total b{font-size:26px;color:var(--green);display:block;margin-top:2px}
+  .msg{border-radius:10px;padding:12px;font-size:13.5px;margin-top:12px;line-height:1.5;display:none}
+  .msg.ok{display:block;background:#eaf7ef;border:1px solid #8fd0ab;color:#0f5a33}
+  .msg.err{display:block;background:#fdecec;border:1px solid #f0b4b4;color:#8c1c1c}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:9px 6px;border-bottom:1px solid #edf0f5;text-align:left}
+  th{color:var(--grey);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  .pill{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700}
+  .p-present{background:#e6f6ec;color:#12683d}
+  .p-absent{background:#fdeaea;color:#a51d1d}
+  .p-leave{background:#fff4e0;color:#8a5400}
+  .p-pending{background:#f0edfa;color:#4a3080}
+  .p-closed{background:#e6f6ec;color:#12683d}
+  .hide{display:none}
+  .who{font-size:11px;color:#8b93a6;text-align:center;margin-top:-4px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>AVS Employee Attendance</h1>
+  <p id="sub">loading...</p>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <div class="tab on" data-tab="attendance">Attendance</div>
+    <div class="tab" data-tab="bike">Bike Log</div>
+    <div class="tab" data-tab="report">Aaj ka Report</div>
+  </div>
+
+  <!-- ============ ATTENDANCE ============ -->
+  <section id="tab-attendance">
+    <div class="card">
+      <h2><span class="dot" style="background:var(--blue)"></span> Aaj ki Attendance</h2>
+      <label>Employee <span class="req">*</span></label>
+      <select id="a-emp"></select>
+
+      <label>Status <span class="req">*</span></label>
+      <select id="a-status">
+        <option>Present</option>
+        <option>Absent</option>
+        <option>Half Day</option>
+        <option>Approved Leave</option>
+        <option>Sunday Duty</option>
+        <option>Holiday Duty</option>
+      </select>
+
+      <div class="row">
+        <div>
+          <label>Morning Meter (KM)</label>
+          <input id="a-morning" type="number" step="0.01" inputmode="decimal" placeholder="4520.50">
+        </div>
+        <div>
+          <label>Evening Meter (KM)</label>
+          <input id="a-evening" type="number" step="0.01" inputmode="decimal" placeholder="4538.20">
+        </div>
+      </div>
+      <div class="total" id="a-total" style="display:none">Total Distance<b id="a-total-val">0.00 KM</b></div>
+
+      <label>Photo (GPS Map Camera)</label>
+      <input id="a-photo" type="file" accept="image/*" capture="environment" style="display:none">
+      <div class="thumb" id="a-photo-box" onclick="document.getElementById('a-photo').click()">
+        Tap karke photo lo / chuno
+      </div>
+      <div class="hint">GPS Map Camera app se photo lo (usme address, lat-long, date-time likha hota hai), phir yahan upload karo.</div>
+
+      <label>Note</label>
+      <textarea id="a-note" placeholder="jaise: Bike se field visit"></textarea>
+
+      <div style="margin-top:16px"><button class="b-blue" id="a-save">SAVE ATTENDANCE</button></div>
+      <div class="msg" id="a-msg"></div>
+    </div>
+  </section>
+
+  <!-- ============ BIKE ============ -->
+  <section id="tab-bike" class="hide">
+    <div class="card">
+      <h2><span class="dot" style="background:var(--green)"></span> Subah - Bike Meter</h2>
+      <label>Rider <span class="req">*</span></label>
+      <select id="b-emp"></select>
+
+      <label>Bike Number</label>
+      <input id="b-bikeno" placeholder="JH01AB1234">
+
+      <label>Morning Meter Reading <span class="req">*</span></label>
+      <input id="b-morning" type="number" step="0.01" inputmode="decimal" placeholder="4520.50">
+
+      <label>Morning Meter Photo <span class="req">*</span></label>
+      <input id="b-photo" type="file" accept="image/*" capture="environment" style="display:none">
+      <div class="thumb" id="b-photo-box" onclick="document.getElementById('b-photo').click()">Tap karke photo lo / chuno</div>
+
+      <label>Purpose / Route</label>
+      <input id="b-route" placeholder="Ranchi - Patratu - Ranchi">
+
+      <div style="margin-top:16px"><button class="b-green" id="b-save">SAVE MORNING</button></div>
+      <div class="msg" id="b-msg"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot" style="background:var(--purple)"></span> Shaam - Night Closing</h2>
+      <label>Rider <span class="req">*</span></label>
+      <select id="c-emp"></select>
+      <div class="hint" id="c-info">Aaj ka morning meter: —</div>
+
+      <label>Evening Meter Reading <span class="req">*</span></label>
+      <input id="c-evening" type="number" step="0.01" inputmode="decimal" placeholder="4538.20">
+
+      <label>Evening Meter Photo <span class="req">*</span></label>
+      <input id="c-photo" type="file" accept="image/*" capture="environment" style="display:none">
+      <div class="thumb" id="c-photo-box" onclick="document.getElementById('c-photo').click()">Tap karke photo lo / chuno</div>
+
+      <div class="total" id="c-total" style="display:none">Total Distance<b id="c-total-val">0.00 KM</b></div>
+
+      <div style="margin-top:16px"><button class="b-purple" id="c-save">SAVE NIGHT CLOSING</button></div>
+      <div class="msg" id="c-msg"></div>
+    </div>
+  </section>
+
+  <!-- ============ REPORT ============ -->
+  <section id="tab-report" class="hide">
+    <div class="card">
+      <h2><span class="dot" style="background:var(--amber)"></span> Aaj ki Attendance</h2>
+      <table id="r-att"><thead><tr><th>Employee</th><th>Status</th><th>Note</th></tr></thead><tbody></tbody></table>
+      <div class="hint" id="r-att-empty">Aaj koi entry nahi.</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot" style="background:var(--green)"></span> Aaj ke Bike Log</h2>
+      <table id="r-bike"><thead><tr><th>Rider</th><th>Morning</th><th>Evening</th><th>Total</th></tr></thead><tbody></tbody></table>
+      <div class="hint" id="r-bike-empty">Aaj koi bike entry nahi.</div>
+    </div>
+
+    <div class="card">
+      <h2>WhatsApp par bhejo</h2>
+      <div class="hint">Poora aaj ka report ek message me. Group choose karne ka option khulega.</div>
+      <div style="margin-top:12px"><button class="b-wa" id="r-wa">SHARE ON WHATSAPP</button></div>
+      <div style="margin-top:8px"><button class="b-ghost" id="r-refresh">REFRESH</button></div>
+    </div>
+  </section>
+
+  <div class="who" id="who"></div>
+</div>
+
+<script>
+var STATE = { boot:null, today:null, bikePhoto:null, bikeEveningPhoto:null, attPhoto:null };
+
+function el(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function showMsg(id, text, ok){
+  var m = el(id); m.className = 'msg ' + (ok?'ok':'err'); m.textContent = text;
+}
+
+/* ---------------- tabs ---------------- */
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click', function(){
+    document.querySelectorAll('.tab').forEach(function(x){ x.classList.remove('on'); });
+    t.classList.add('on');
+    ['attendance','bike','report'].forEach(function(n){
+      el('tab-'+n).classList.toggle('hide', n !== t.dataset.tab);
+    });
+    if (t.dataset.tab === 'report') loadReport();
+  });
+});
+
+/* ---------------- photo pickers ---------------- */
+function wirePhoto(inputId, boxId, key, onChange){
+  el(inputId).addEventListener('change', function(e){
+    var f = e.target.files[0]; if(!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      // shrink big photos before upload
+      var img = new Image();
+      img.onload = function(){
+        var max = 1000, w = img.width, h = img.height;
+        if (w > max || h > max){ var s = Math.min(max/w, max/h); w = Math.round(w*s); h = Math.round(h*s); }
+        var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        var data = cv.toDataURL('image/jpeg', 0.72);
+        STATE[key] = data;
+        el(boxId).innerHTML = '<img src="' + data + '">';
+        if (onChange) onChange();
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(f);
+  });
+}
+
+/* ---------------- calc ---------------- */
+function calcTotal(morningId, eveningId, boxId, valId){
+  var m = parseFloat(el(morningId).value), e = parseFloat(el(eveningId).value);
+  if (!isNaN(m) && !isNaN(e) && e >= m){
+    var t = Math.round((e - m) * 100) / 100;
+    el(valId).textContent = t.toFixed(2) + ' KM';
+    el(boxId).style.display = 'block';
+    return t;
+  }
+  el(boxId).style.display = 'none';
+  return null;
+}
+
+/* ---------------- init ---------------- */
+function init(){
+  el('sub').textContent = 'loading...';
+  google.script.run.withSuccessHandler(function(boot){
+    STATE.boot = boot;
+    var opts = boot.employees.map(function(e){
+      return '<option value="'+e.id+'">'+esc(e.id)+' - '+esc(e.name)+'</option>';
+    }).join('');
+    el('a-emp').innerHTML = opts;
+    el('c-emp').innerHTML = opts;
+    el('b-emp').innerHTML = boot.bikes.map(function(e){
+      return '<option value="'+e.id+'" data-bike="'+esc(e.bikeNo)+'">'+esc(e.id)+' - '+esc(e.name)+'</option>';
+    }).join('') || '<option value="">koi bike rider nahi</option>';
+
+    el('sub').textContent = 'Aaj: ' + boot.today;
+    el('who').textContent = 'Logged in: ' + boot.user;
+
+    wirePhoto('a-photo','a-photo-box','attPhoto');
+    wirePhoto('b-photo','b-photo-box','bikePhoto');
+    wirePhoto('c-photo','c-photo-box','bikeEveningPhoto');
+    loadReport();
+  }).withFailureHandler(function(err){
+    el('sub').textContent = 'Error: ' + err.message;
+  }).getBootstrap();
+}
+
+/* ---------------- attendance save ---------------- */
+el('a-morning').addEventListener('input', function(){ calcTotal('a-morning','a-evening','a-total','a-total-val'); });
+el('a-evening').addEventListener('input', function(){ calcTotal('a-morning','a-evening','a-total','a-total-val'); });
+
+el('a-save').addEventListener('click', function(){
+  var btn = el('a-save'); btn.disabled = true; btn.textContent = 'SAVING...';
+  var data = {
+    employeeId: el('a-emp').value,
+    status: el('a-status').value,
+    morningMeter: el('a-morning').value,
+    eveningMeter: el('a-evening').value,
+    note: el('a-note').value,
+    photo: STATE.attPhoto
+  };
+  google.script.run.withSuccessHandler(function(res){
+    btn.disabled = false; btn.textContent = 'SAVE ATTENDANCE';
+    if (res && res.ok){
+      showMsg('a-msg','Save ho gaya. ' + (res.total ? 'Total distance: ' + res.total.toFixed(2) + ' KM' : ''), true);
+      el('a-note').value = ''; el('a-photo').value = '';
+      el('a-photo-box').innerHTML = 'Tap karke photo lo / chuno'; STATE.attPhoto = null;
+      loadReport();
+    } else {
+      showMsg('a-msg', (res && res.error) || 'Save nahi hua.', false);
+    }
+  }).withFailureHandler(function(err){
+    btn.disabled = false; btn.textContent = 'SAVE ATTENDANCE';
+    showMsg('a-msg', err.message, false);
+  }).saveAttendance(data);
+});
+
+/* ---------------- bike morning ---------------- */
+el('b-emp').addEventListener('change', function(){
+  var o = el('b-emp').selectedOptions[0];
+  el('b-bikeno').value = o ? (o.dataset.bike || '') : '';
+});
+
+el('b-save').addEventListener('click', function(){
+  var btn = el('b-save'); btn.disabled = true; btn.textContent = 'SAVING...';
+  if (!el('b-morning').value){ btn.disabled=false; btn.textContent='SAVE MORNING'; return showMsg('b-msg','Morning meter reading daalein.', false); }
+  if (!STATE.bikePhoto){ btn.disabled=false; btn.textContent='SAVE MORNING'; return showMsg('b-msg','Morning photo zaroori hai.', false); }
+
+  var data = {
+    employeeId: el('b-emp').value,
+    bikeNo: el('b-bikeno').value,
+    morningMeter: el('b-morning').value,
+    route: el('b-route').value,
+    photo: STATE.bikePhoto
+  };
+  google.script.run.withSuccessHandler(function(res){
+    btn.disabled = false; btn.textContent = 'SAVE MORNING';
+    if (res && res.ok){
+      showMsg('b-msg','Morning save ho gaya. Shaam ko "Night Closing" me evening reading daalein.', true);
+      el('b-morning').value=''; el('b-route').value=''; el('b-photo').value='';
+      el('b-photo-box').innerHTML='Tap karke photo lo / chuno'; STATE.bikePhoto=null;
+      loadReport();
+    } else showMsg('b-msg', (res && res.error) || 'Save nahi hua.', false);
+  }).withFailureHandler(function(err){
+    btn.disabled = false; btn.textContent = 'SAVE MORNING'; showMsg('b-msg', err.message, false);
+  }).saveBikeMorning(data);
+});
+
+/* ---------------- bike evening ---------------- */
+function refreshClosingPreview(){
+  var mon = parseFloat(STATE.bikeMorning);
+  var eve = parseFloat(el('c-evening').value);
+  if (!isNaN(mon) && !isNaN(eve) && eve >= mon){
+    el('c-total-val').textContent = (Math.round((eve - mon) * 100) / 100).toFixed(2) + ' KM';
+    el('c-total').style.display = 'block';
+  } else {
+    el('c-total').style.display = 'none';
+  }
+}
+
+el('c-evening').addEventListener('input', refreshClosingPreview);
+el('c-emp').addEventListener('change', function(){
+  var row = (STATE.bikes || []).filter(function(b){ return b.emp === el('c-emp').value; })[0];
+  STATE.bikeMorning = row ? row.morning : null;
+  el('c-info').textContent = row
+    ? 'Aaj ka morning meter: ' + row.morning + (row.closed ? '  |  shaam already close ho chuka hai' : '')
+    : 'Aaj ka morning log nahi mila - pehle morning entry karein.';
+  refreshClosingPreview();
+});
+
+el('c-save').addEventListener('click', function(){
+  var btn = el('c-save'); btn.disabled = true; btn.textContent = 'SAVING...';
+  if (!el('c-evening').value){ btn.disabled=false; btn.textContent='SAVE NIGHT CLOSING'; return showMsg('c-msg','Evening reading daalein.', false); }
+  var data = {
+    employeeId: el('c-emp').value,
+    eveningMeter: el('c-evening').value,
+    photo: STATE.bikeEveningPhoto
+  };
+  google.script.run.withSuccessHandler(function(res){
+    btn.disabled = false; btn.textContent = 'SAVE NIGHT CLOSING';
+    if (res && res.ok){
+      showMsg('c-msg','Close ho gaya. Total distance: ' + Number(res.total).toFixed(2) + ' KM', true);
+      el('c-evening').value=''; el('c-photo').value='';
+      el('c-photo-box').innerHTML='Tap karke photo lo / chuno'; STATE.bikeEveningPhoto=null;
+      el('c-total').style.display='none';
+      loadReport();
+    } else showMsg('c-msg', (res && res.error) || 'Save nahi hua.', false);
+  }).withFailureHandler(function(err){
+    btn.disabled = false; btn.textContent = 'SAVE NIGHT CLOSING'; showMsg('c-msg', err.message, false);
+  }).saveBikeEvening(data);
+});
+
+/* ---------------- report ---------------- */
+function nameOf(id){
+  if (!STATE.boot) return id;
+  for (var i=0;i<STATE.boot.employees.length;i++){
+    if (STATE.boot.employees[i].id === String(id)) return STATE.boot.employees[i].name;
+  }
+  return id;
+}
+function pill(status){
+  var cls = 'p-present';
+  if (/Absent/i.test(status)) cls='p-absent';
+  else if (/Leave|Half/i.test(status)) cls='p-leave';
+  return '<span class="pill '+cls+'">'+esc(status)+'</span>';
+}
+
+function loadReport(){
+  google.script.run.withSuccessHandler(function(r){
+    STATE.today = r;
+    var body = el('r-att').querySelector('tbody');
+    body.innerHTML = r.attendance.map(function(a){
+      return '<tr><td>'+esc(nameOf(a.emp))+'</td><td>'+pill(a.status)+'</td><td>'+esc(a.note)+'</td></tr>';
+    }).join('');
+    el('r-att-empty').style.display = r.attendance.length ? 'none' : 'block';
+
+    var bb = el('r-bike').querySelector('tbody');
+    bb.innerHTML = r.bikes.map(function(b){
+      var m = b.morning===''?'—':Number(b.morning).toFixed(2);
+      var e = b.closed?Number(b.evening).toFixed(2):'—';
+      var t = b.closed?'<span class="pill p-closed">'+Number(b.total).toFixed(2)+' KM</span>':'<span class="pill p-pending">pending</span>';
+      return '<tr><td>'+esc(nameOf(b.emp))+'</td><td>'+m+'</td><td>'+e+'</td><td>'+t+'</td></tr>';
+    }).join('');
+    el('r-bike-empty').style.display = r.bikes.length ? 'none' : 'block';
+
+    // prefill night-closing with the selected rider's morning reading
+    STATE.bikes = r.bikes;
+    var sel = (STATE.bikes || []).filter(function(b){ return b.emp === el('c-emp').value; })[0] || STATE.bikes[0];
+    STATE.bikeMorning = sel ? sel.morning : null;
+    el('c-info').textContent = sel
+      ? 'Aaj ka morning meter: ' + sel.morning + (sel.closed ? '  |  shaam already close ho chuka hai' : '')
+      : 'Aaj ka morning log nahi mila - pehle morning entry karein.';
+    refreshClosingPreview();
+  }).withFailureHandler(function(err){
+    console.log(err);
+  }).getToday();
+}
+
+el('r-refresh').addEventListener('click', loadReport);
+
+el('r-wa').addEventListener('click', function(){
+  if (!STATE.today){ return; }
+  var lines = ['*AVS Attendance Report*', 'Date: ' + STATE.today.today, ''];
+  STATE.today.attendance.forEach(function(a){ lines.push('- ' + nameOf(a.emp) + ': ' + a.status); });
+  if (STATE.today.bikes.length){
+    lines.push('', '*Bike Meter*');
+    STATE.today.bikes.forEach(function(b){
+      lines.push('- ' + nameOf(b.emp) + ': ' + (b.closed ? (Number(b.total).toFixed(2) + ' KM') : ('morning ' + b.morning + ', closing pending')));
+    });
+  }
+  var text = lines.join('\n');
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+});
+
+init();
+</script>
+</body>
+</html>

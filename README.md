@@ -1,33 +1,43 @@
 # AVS Employee Attendance
 
-Employee Attendance & Field Bike Odometer Tracking System — Google Sheets database + Google AppSheet front-end.
+Employee Attendance & Field Bike Odometer Tracking System — Google Sheets database, with a free Google Apps Script web app **and** a Google AppSheet build guide.
 
-| | |
+## 👉 Start here
+
+**[CURRENT_STEP.md](CURRENT_STEP.md)** — sirf 3 kaam, 5 minute. Yahi se shuru karo.
+
+| File | Kya hai |
 |---|---|
-| **Database** | [AVS Employee Attendance](https://docs.google.com/spreadsheets/d/1xCTMpftj6RYByV8XwyFr0K3NzBZ-CsqsbVJuFTkPr3w/edit) (9 tabs) |
-| **Front-end** | Google AppSheet (build in progress) |
-| **Build guide** | [AVS_Employee_Attendance_AppSheet_Setup.md](AVS_Employee_Attendance_AppSheet_Setup.md) |
-| **How to run** | [RUN_GUIDE.md](RUN_GUIDE.md) (Hindi/English step-by-step) |
-| **Visual guide** | [VISUAL_GUIDE.md](VISUAL_GUIDE.md) — 5 annotated screenshots (`visual-guide/`) |
-| **Config tracker** | `AppSheet_Setup` tab inside the spreadsheet (48 numbered steps) |
-| **Main admin** | SHUBH BIJAY BAURI · `mrsubhojoy@gmail.com` · `AVS_JH_011` |
+| [CURRENT_STEP.md](CURRENT_STEP.md) | ⭐ **Yahan se shuru karo** — free web app 5-minute setup |
+| [apps-script/Code.gs](apps-script/Code.gs) | Free web app backend (Sheets + Drive photos) |
+| [apps-script/Index.html](apps-script/Index.html) | Free web app UI (mobile-first) |
+| [RUN_GUIDE.md](RUN_GUIDE.md) | AppSheet version chalane ka tareeka |
+| [VISUAL_GUIDE.md](VISUAL_GUIDE.md) | 5 annotated screenshots (`visual-guide/`) |
+| [AVS_Employee_Attendance_AppSheet_Setup.md](AVS_Employee_Attendance_AppSheet_Setup.md) | Poora 48-step AppSheet config |
 
-## Status
+## Database
 
-- **Step 1 — Sheets database: live, awaiting sign-off**
-  9 tabs with exact headers, keys, refs and seed data (Districts, Admins, Holidays, Settings).
-- **Step 2 — AppSheet client**: tables, keys, refs, `UNIQUEID()`/`TODAY()`/`USEREMAIL()`/`NOW()` initial values, `DistrictName` virtual column, `TotalDistance` formula, duplicate guards, slices.
-- **Step 3 — Views / dashboard / WhatsApp / security.**
-
-## Data model
-
+[AVS Employee Attendance](https://docs.google.com/spreadsheets/d/1xCTMpftj6RYByV8XwyFr0K3NzBZ-CsqsbVJuFTkPr3w/edit) — 9 tabs:
 `Employees` · `Attendance` · `BikeReading` · `LeaveRequests` · `Holidays` · `Districts` · `Admins` · `Settings` · `AppSheet_Setup`
 
-`Attendance.EmployeeID → Employees.EmployeeID → Districts.DistrictID`, giving the virtual column
-`DistrictName = [EmployeeID].[District].[DistrictName]` that drives the district chart.
+Main admin: **SHUBH BIJAY BAURI** · `mrsubhojoy@gmail.com` · `AVS_JH_011`
 
-## Notes
+## Two ways to run it
 
-Six defects in the original specification are documented with fixes in the build guide
-(`ENCODEURL` line breaks, `Initial value HERE()` on an existing row, missing bike-rider gate,
-missing evening ≥ morning guard, no `REGEXMATCH` in AppSheet, key-type dependency in the duplicate guard).
+| | Apps Script web app (free) | AppSheet |
+|---|---|---|
+| Setup | 5 min, 2 file paste | 30–60 min, 48 steps |
+| Cost | ₹0 | paid plan to publish |
+| Access | link / home-screen shortcut | native app + install link |
+| Data | same spreadsheet | same spreadsheet |
+
+Both write to the same tabs with the same column layout, so you can start with the free app and switch (or run both) later.
+
+## What the app enforces
+
+- duplicate attendance blocked (one employee, one day)
+- total distance = `ROUND(evening - morning, 2)`, auto
+- evening reading cannot be lower than morning
+- `AttendanceID` / `MarkedByEmail` / `EntryTimestamp` filled automatically
+- photos uploaded to the `AVS Attendance Photos` Drive folder, URL stored in the sheet
+- one-tap WhatsApp report of the day
