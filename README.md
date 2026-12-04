@@ -8,6 +8,7 @@ Employee Attendance & Field Bike Odometer Tracking System — Google Sheets data
 
 | File | Kya hai |
 |---|---|
+| [COMPARISON.md](COMPARISON.md) | 🔍 **Spec vs code — kya kam hai** (honest hisaab) |
 | [SETUP_FROM_SCRATCH.md](SETUP_FROM_SCRATCH.md) | ⭐⭐ **SHURU SE SETUP** — 7 steps, 15 minute, har step ka check |
 | [CURRENT_STEP.md](CURRENT_STEP.md) | Chhota version + updates ka log | |
 | **Code (one file)** → [Drive](https://drive.google.com/file/d/1U78tJ7wE9l2avwpQeXjlK98eFQd_TWEi/view) · [GitHub](apps-script/AVS_App_OneFile.gs) | ⭐ **Sirf ye ek file paste karo** — backend + UI dono isi me |
