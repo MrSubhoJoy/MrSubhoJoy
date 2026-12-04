@@ -1,0 +1,52 @@
+# FreeLLMAPI — ready-to-run Docker Compose
+#
+# Usage:
+#   1. cp .env.example .env   (then set ENCRYPTION_KEY — see below)
+#   2. docker compose up -d
+#   3. Open http://localhost:3001
+#
+# Generate a key:
+#   openssl rand -hex 32
+#
+# LAN access (trusted networks only):
+#   HOST_BIND=0.0.0.0 docker compose up -d
+#
+# Upstream: https://github.com/tashfeenahmed/freellmapi
+
+services:
+  freellmapi:
+    image: ghcr.io/tashfeenahmed/freellmapi:latest
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      # Set by compose, not by you: when loopback (default), a browser on
+      # this machine can create the first account without a setup code.
+      FREELLMAPI_HOST_BIND: ${HOST_BIND:-127.0.0.1}
+    # Bound to localhost by default — FreeLLMAPI is single-user and must not
+    # be exposed to the internet. Set HOST_BIND=0.0.0.0 to reach it from LAN.
+    ports:
+      - "${HOST_BIND:-127.0.0.1}:${PORT:-3001}:3001"
+    volumes:
+      - freellmapi-data:/app/server/data
+    # Makes `host.docker.internal` resolve to the host from inside the
+    # container (for PROXY_URL=http://host.docker.internal:7890).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/api/ping').then((res) => { if (!res.ok) process.exit(1); }).catch(() => process.exit(1));"
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+volumes:
+  freellmapi-data:
