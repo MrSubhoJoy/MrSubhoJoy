@@ -45,8 +45,15 @@ Naya tab khulega. Left side me **`Code.gs`** likha dikhega (browser/file list me
 1. Apps Script ke beech wale bade white box me click karo (jahan `function myFunction()` likha hai)
 2. **Ctrl + A** (Mac: **⌘ + A**) → sab select ho jayega
 3. **Delete** dabao → box khaali ho jayega
-4. Ab is file ka **poora content** copy karo: [`apps-script/AVS_App_OneFile.gs`](apps-script/AVS_App_OneFile.gs)
-   *(file kholo → right side "Raw" / copy button → sab select → Ctrl+C)*
+4. Ab **code copy** karo. Do tareeke — jo chale wahi:
+
+   **Tareeka A (sabse aasaan) — Google Drive:**
+   👉 https://drive.google.com/file/d/1bTweRFfmjZKMWeBUTSBZzIsR6xWDl8s-/view
+   → file khulegi (`AVS_App_OneFile.txt`) → **Ctrl + A** → **Ctrl + C**
+
+   **Tareeka B — GitHub:**
+   👉 https://github.com/MrSubhoJoy/MrSubhoJoy/blob/arena/493f0a22-mrsubhojoy/apps-script/AVS_App_OneFile.gs
+   → upar **"Copy raw file"** icon (⧉) dabao
 5. Apps Script ke khaali box me **Ctrl + V** → paste
 6. **Ctrl + S** (Save) — upar naam `Code.gs` hi rehne do
 
@@ -99,6 +106,7 @@ Wo URL phone ke Chrome me kholo → menu (3 dot) → **Add to Home screen** → 
 | `Tab nahi mila: Employees` | tab ka naam alag hai | tab ka naam exactly `Employees` |
 | `Authorization required` | permission nahi di | Deploy → Authorize → Advanced → *Go to project (unsafe)* → Allow |
 | Page blank | access galat | Deploy → Manage deployments → ✏️ → Access = **Anyone** → Deploy → naya URL |
+| GitHub par **404** | code `main` branch par nahi, kaam ki branch par hai | upar diya **Drive link** use karo, ya GitHub me branch dropdown se `arena/493f0a22-mrsubhojoy` chuno |
 
 ---
 
