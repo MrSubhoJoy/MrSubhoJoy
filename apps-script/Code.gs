@@ -308,9 +308,12 @@ function saveBikeEvening(data) {
 }
 
 /* ------------------------------------------------------------------ web app */
+/**
+ * Poora app EK hi file me hai - HTML neeche INDEX_HTML variable me hai.
+ * Isliye naya HTML file banane ki zarurat nahi: sirf ye file paste karo.
+ */
 function doGet() {
-  return HtmlService.createTemplateFromFile('Index')
-    .evaluate()
+  return HtmlService.createHtmlOutput(INDEX_HTML)
     .setTitle('AVS Employee Attendance')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);

@@ -4,13 +4,13 @@ Employee Attendance & Field Bike Odometer Tracking System — Google Sheets data
 
 ## 👉 Start here
 
-**[CURRENT_STEP.md](CURRENT_STEP.md)** — sirf 3 kaam, 5 minute. Yahi se shuru karo.
+**[CURRENT_STEP.md](CURRENT_STEP.md)** — ek file paste karo, 5 minute. Yahi se shuru karo.
 
 | File | Kya hai |
 |---|---|
 | [CURRENT_STEP.md](CURRENT_STEP.md) | ⭐ **Yahan se shuru karo** — free web app 5-minute setup |
-| [apps-script/Code.gs](apps-script/Code.gs) | Free web app backend (Sheets + Drive photos) |
-| [apps-script/Index.html](apps-script/Index.html) | Free web app UI (mobile-first) |
+| [apps-script/AVS_App_OneFile.gs](apps-script/AVS_App_OneFile.gs) | ⭐ **Sirf ye ek file paste karo** — backend + UI dono isi me |
+| [apps-script/Code.gs](apps-script/Code.gs) + [Index.html](apps-script/Index.html) | Wahi app, 2-file version (optional, advanced) |
 | [RUN_GUIDE.md](RUN_GUIDE.md) | AppSheet version chalane ka tareeka |
 | [VISUAL_GUIDE.md](VISUAL_GUIDE.md) | 5 annotated screenshots (`visual-guide/`) |
 | [AVS_Employee_Attendance_AppSheet_Setup.md](AVS_Employee_Attendance_AppSheet_Setup.md) | Poora 48-step AppSheet config |
