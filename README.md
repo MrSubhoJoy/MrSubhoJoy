@@ -4,12 +4,13 @@ Employee Attendance & Field Bike Odometer Tracking System — Google Sheets data
 
 ## 👉 Start here
 
-**[CURRENT_STEP.md](CURRENT_STEP.md)** — ek file paste karo, 5 minute. Yahi se shuru karo.
+**[SETUP_FROM_SCRATCH.md](SETUP_FROM_SCRATCH.md)** — 7 steps, 15 minute, har step ka verify. Yahi se shuru karo.
 
 | File | Kya hai |
 |---|---|
-| [CURRENT_STEP.md](CURRENT_STEP.md) | ⭐ **Yahan se shuru karo** — free web app 5-minute setup |
-| **Code (one file)** → [Drive](https://drive.google.com/file/d/1b-jNvdS7CKwG8rXAQyB7NHJL2n2i0L-3/view) · [GitHub](apps-script/AVS_App_OneFile.gs) | ⭐ **Sirf ye ek file paste karo** — backend + UI dono isi me |
+| [SETUP_FROM_SCRATCH.md](SETUP_FROM_SCRATCH.md) | ⭐⭐ **SHURU SE SETUP** — 7 steps, 15 minute, har step ka check |
+| [CURRENT_STEP.md](CURRENT_STEP.md) | Chhota version + updates ka log | |
+| **Code (one file)** → [Drive](https://drive.google.com/file/d/1U78tJ7wE9l2avwpQeXjlK98eFQd_TWEi/view) · [GitHub](apps-script/AVS_App_OneFile.gs) | ⭐ **Sirf ye ek file paste karo** — backend + UI dono isi me |
 | [apps-script/Code.gs](apps-script/Code.gs) + [Index.html](apps-script/Index.html) | Wahi app, 2-file version (optional, advanced) |
 | [RUN_GUIDE.md](RUN_GUIDE.md) | AppSheet version chalane ka tareeka |
 | [VISUAL_GUIDE.md](VISUAL_GUIDE.md) | 5 annotated screenshots (`visual-guide/`) |

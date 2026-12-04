@@ -81,6 +81,19 @@ function now_() {
   return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
 }
 
+/** '12/4/2026' ya '2026-12-04' ya Date -> '2026-12-04' */
+function normDate_(v) {
+  if (!v) return '';
+  if (v instanceof Date) return tzDate_(v);
+  var t = String(v).trim();
+  var m = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(t);
+  if (m) {
+    var d = ('0' + m[1]).slice(-2), mo = ('0' + m[2]).slice(-2);
+    return m[3] + '-' + mo + '-' + d;
+  }
+  return t;
+}
+
 function tzDate_(v) {
   if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
   return String(v).substring(0, 10);
@@ -278,6 +291,7 @@ function getBootstrap() {
         bikeNo: e.AssignedBikeNo ? String(e.AssignedBikeNo) : '',
         district: e.District ? String(e.District) : '',
         place: String(e.EmployeeName || '') + ' / ' + String(e.WorkLocation || ''),
+        joining: normDate_(e.JoiningDate),
         active: String(e.EmploymentStatus || 'Active').toLowerCase() !== 'inactive'
       };
     });
