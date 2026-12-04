@@ -8,7 +8,8 @@ Employee Attendance & Field Bike Odometer Tracking System — Google Sheets data
 
 | File | Kya hai |
 |---|---|
-| [V2_UPGRADE.md](V2_UPGRADE.md) | 🆕 **v2.0 — Phase A+B** (login, dashboard, approvals, leaves) |
+| [V2_READY.md](V2_READY.md) | ⭐ **v2.1 — ready to use** (PIN keypad, Mera Mahina, self-service PIN) |
+| [V2_UPGRADE.md](V2_UPGRADE.md) | v2.0 — Phase A+B (login, dashboard, approvals, leaves) |
 | [COMPARISON.md](COMPARISON.md) | 🔍 **Spec vs code — kya kam hai** (honest hisaab) |
 | [SETUP_FROM_SCRATCH.md](SETUP_FROM_SCRATCH.md) | ⭐⭐ **SHURU SE SETUP** — 7 steps, 15 minute, har step ka check |
 | [CURRENT_STEP.md](CURRENT_STEP.md) | Chhota version + updates ka log | |

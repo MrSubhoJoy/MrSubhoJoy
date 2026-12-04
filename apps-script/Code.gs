@@ -12,6 +12,9 @@ var SHEET_BIKE = 'BikeReading';
 var SHEET_ADMINS = 'Admins';
 var SHEET_LEAVE = 'LeaveRequests';
 var PHOTO_FOLDER = 'AVS Attendance Photos';
+var APP_VERSION = '2.1';
+var SHEET_HOLIDAYS = 'Holidays';
+var SHEET_DISTRICTS = 'Districts';
 
 /* ------------------------------------------------------------------ helpers */
 function ss_() {
@@ -286,46 +289,84 @@ function sessionGet_(token) {
 }
 
 /** PIN check - Employees!AppPIN (L/M columns) aur Admins!AppPIN (G) */
+/** admin PIN match -> session object (warna null) */
+function adminByPin_(pin) {
+  var admins = rows_(SHEET_ADMINS);
+  for (var i = 0; i < admins.length; i++) {
+    var a = admins[i];
+    if (String(a.AppPIN || '').trim() === String(pin) &&
+        String(a.AdminStatus || 'Active').toLowerCase() !== 'inactive') {
+      return { admin: true, emp: '', name: String(a.AdminName || 'Admin'), email: String(a.Email || '') };
+    }
+  }
+  return null;
+}
+
+/** employee + PIN match -> session object (warna null) */
+function employeeByPin_(pin, empId) {
+  var emps = rows_(SHEET_EMPLOYEES);
+  for (var j = 0; j < emps.length; j++) {
+    var e = emps[j];
+    if (empId && String(e.EmployeeID) !== String(empId)) continue;
+    if (!String(e.AppPIN || '').trim()) continue;
+    if (String(e.AppPIN).trim() !== String(pin)) continue;
+    if (String(e.EmploymentStatus || 'Active').toLowerCase() === 'inactive') {
+      throw new Error('Ye employee Inactive hai. Admin se baat karein.');
+    }
+    return {
+      admin: false,
+      emp: String(e.EmployeeID),
+      name: String(e.EmployeeName || e.EmployeeID),
+      email: String(e.Email || '')
+    };
+  }
+  return null;
+}
+
+function startSession_(sess) {
+  var t = token_();
+  sessionSet_(t, sess);
+  if (sess.admin) touchAdmin_(sess.email);
+  return { ok: true, token: t, session: sess };
+}
+
+/** naam + PIN (employee) ya sirf admin PIN */
 function login(data) {
   var pin = String((data && data.pin) || '').trim();
   var empId = String((data && data.employeeId) || '').trim();
   if (!pin) throw new Error('PIN daalein.');
 
-  // 1) admin PIN
-  var admins = rows_(SHEET_ADMINS);
-  for (var i = 0; i < admins.length; i++) {
-    var a = admins[i];
-    if (String(a.AppPIN || '').trim() === pin &&
-        String(a.AdminStatus || 'Active').toLowerCase() !== 'inactive') {
-      var sess = { admin: true, emp: '', name: String(a.AdminName || 'Admin'), email: String(a.Email || '') };
-      var t = token_();
-      sessionSet_(t, sess);
-      touchAdmin_(String(a.Email || ''));
-      return { ok: true, token: t, session: sess };
-    }
-  }
+  var a = adminByPin_(pin);
+  if (a && !empId) return startSession_(a);
 
-  // 2) employee PIN (employee + PIN dono chahiye)
   if (empId) {
-    var emps = rows_(SHEET_EMPLOYEES);
-    for (var j = 0; j < emps.length; j++) {
-      var e = emps[j];
-      if (String(e.EmployeeID) === empId && String(e.AppPIN || '').trim() === pin) {
-        var s2 = {
-          admin: false,
-          emp: String(e.EmployeeID),
-          name: String(e.EmployeeName || e.EmployeeID),
-          email: String(e.Email || '')
-        };
-        var t2 = token_();
-        sessionSet_(t2, s2);
-        return { ok: true, token: t2, session: s2 };
-      }
-    }
+    var e = employeeByPin_(pin, empId);
+    if (e) return startSession_(e);
     throw new Error('Employee ya PIN galat hai.');
   }
 
-  throw new Error('PIN galat hai. (Employee ke liye pehle naam chuno, phir PIN daalo.)');
+  throw new Error('PIN galat hai. Pehle apna naam chuno, phir PIN daalo. (Admin sirf PIN se login karta hai.)');
+}
+
+/**
+ * Sirf PIN se login - phone ke keypad se (naam chunne ki zarurat nahi).
+ * Admin PIN pehle check hota hai, phir employee PIN.
+ */
+function loginByPin(pin) {
+  pin = String(pin || '').trim();
+  if (!pin) throw new Error('PIN daalein.');
+  var a = adminByPin_(pin);
+  if (a) return startSession_(a);
+  var e = employeeByPin_(pin, '');
+  if (e) return startSession_(e);
+  throw new Error('PIN galat hai. Dobara try karo ya admin se naya PIN lo.');
+}
+
+/** page khulte hi purana token zinda hai ya nahi */
+function resumeSession(token) {
+  var s = sessionGet_(token);
+  if (!s) return { ok: false };
+  return { ok: true, session: s };
 }
 
 function logout(token) {
@@ -361,6 +402,7 @@ function getBootstrap() {
   return {
     employees: employees,
     today: todayStr_(),
+    version: APP_VERSION,
     user: userEmail_(),
     bikes: employees.filter(function (e) { return e.bike && e.active; }),
     districts: rows_('Districts')
@@ -421,7 +463,9 @@ function saveAttendance(token, data) {
     if (!sess.admin && sess.emp && String(sess.emp) !== String(data.employeeId)) {
       throw new Error('Aap sirf apni hi attendance laga sakte hain (' + sess.emp + ').');
     }
-    var today = todayStr_();
+    // admin purani date par manual entry kar sakta hai, baaki aaj hi
+    var today = (sess.admin && data.date) ? normDate_(data.date) : todayStr_();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) throw new Error('Date galat hai (yyyy-mm-dd).');
 
     var emp = rows_(SHEET_EMPLOYEES).filter(function (e) {
       return String(e.EmployeeID) === String(data.employeeId);
@@ -440,6 +484,12 @@ function saveAttendance(token, data) {
 
     // GPS + readable address (selfie ke saath location bhi save hoti hai)
     var lat = lat_(data.gps), lng = lng_(data.gps), acc = acc_(data.gps);
+
+    // employee ke liye selfie + GPS dono server par bhi zaroori (client bypass na ho)
+    if (!sess.admin) {
+      if (!data.photo) throw new Error('Selfie zaroori hai - photo ke bina attendance save nahi hoti.');
+      if (lat === '' || lng === '') throw new Error('GPS location zaroori hai - "Meri location lo" dabao.');
+    }
     var address = '';
     if (lat !== '' && lng !== '') {
       address = (data.address && String(data.address).trim()) ? String(data.address).trim()
@@ -857,6 +907,206 @@ function correctAttendance(token, row, status, note) {
   if (note !== undefined && note !== null) {
     sh.getRange(r, col_(SHEET_ATTENDANCE, 'ReasonOrNote')).setValue(note);
   }
+  return { ok: true };
+}
+
+/* ================================================== self-service (employee) */
+/**
+ * Mahine ke special days: Holidays (HolidayDate) + Sunday.
+ * { '2026-12-06': 'Sunday', '2026-01-26': 'Republic Day' }
+ */
+function specialDays_(ym) {
+  var out = {};
+  try {
+    rows_(SHEET_HOLIDAYS).forEach(function (h) {
+      var d = normDate_(h.HolidayDate);
+      if (!d || String(d).indexOf(ym) !== 0) return;
+      if (String(h.IsWorkingDay || 'No').toLowerCase() === 'yes') return; // working day = normal din
+      out[d] = String(h.HolidayName || h.HolidayType || 'Holiday');
+    });
+  } catch (e) { /* Holidays tab na ho to chalta hai */ }
+
+  var parts = String(ym).split('-');
+  var y = Number(parts[0]), m = Number(parts[1]);
+  if (y && m) {
+    var days = new Date(y, m, 0).getDate();
+    for (var d = 1; d <= days; d++) {
+      if (new Date(y, m - 1, d).getDay() === 0) {   // 0 = Sunday
+        var key = ym + '-' + ('0' + d).slice(-2);
+        if (!out[key]) out[key] = 'Sunday';
+      }
+    }
+  }
+  return out;
+}
+
+/** Mera mahina: apni attendance + bike + leaves + summary (employee bhi dekh sakta hai) */
+function getMyMonth(token, month, employeeId) {
+  var sess = sessionGet_(token);
+  if (!sess) throw new Error('Login expire ho gaya - page refresh karke dobara login karo.');
+  var empId = sess.admin ? String(employeeId || '') : String(sess.emp || '');
+  if (!empId) throw new Error('Employee select karein.');
+
+  var t = new Date();
+  var ym = month || Utilities.formatDate(t, Session.getScriptTimeZone(), 'yyyy-MM');
+
+  var special = specialDays_(ym);
+  var att = rows_(SHEET_ATTENDANCE)
+    .filter(function (r) {
+      return tzDate_(r.AttendanceDate).indexOf(ym) === 0 && String(r.EmployeeID) === empId;
+    })
+    .map(function (r) {
+      return {
+        date: tzDate_(r.AttendanceDate),
+        status: String(r.AttendanceStatus || ''),
+        mode: String(r.EntryMode || ''),
+        total: r.TotalDistance,
+        note: String(r.ReasonOrNote || '')
+      };
+    });
+  var marked = {};
+  att.forEach(function (a) { marked[a.date] = a; });
+
+  // kitne din (aaj tak) nikal gaye
+  var parts = String(ym).split('-');
+  var y = Number(parts[0]), m = Number(parts[1]);
+  var todayKey = todayStr_();
+  var isThisMonth = todayKey.indexOf(ym) === 0;
+  var lastDay = isThisMonth ? Number(todayKey.substring(8, 10)) : new Date(y, m, 0).getDate();
+
+  var summary = { present: 0, absent: 0, leave: 0, halfday: 0, other: 0, km: 0, workdays: 0 };
+  var days = [];
+  for (var d = 1; d <= lastDay; d++) {
+    var key = ym + '-' + ('0' + d).slice(-2);
+    var rec = marked[key];
+    var sp = special[key];
+    var row = { date: key, day: d, status: '', special: sp || '', marked: !!rec, total: rec ? rec.total : '' };
+
+    if (rec) {
+      row.status = rec.status;
+      if (/^present$/i.test(rec.status) || /sunday duty|holiday duty/i.test(rec.status)) summary.present++;
+      else if (/absent/i.test(rec.status)) summary.absent++;
+      else if (/leave/i.test(rec.status)) summary.leave++;
+      else if (/half/i.test(rec.status)) summary.halfday++;
+      else summary.other++;
+      if (rec.total !== '' && rec.total !== null && rec.total !== undefined) summary.km += Number(rec.total || 0);
+    } else if (sp && sp !== 'Sunday') {
+      row.status = 'Holiday';
+    } else if (sp === 'Sunday') {
+      row.status = 'Sunday';
+    } else {
+      row.status = 'Not marked';
+      summary.workdays++;
+    }
+    days.push(row);
+  }
+
+  var bikes = rows_(SHEET_BIKE)
+    .filter(function (r) {
+      return tzDate_(r.ReadingDate).indexOf(ym) === 0 && String(r.EmployeeID) === empId;
+    })
+    .map(function (r) {
+      return {
+        date: tzDate_(r.ReadingDate),
+        morning: r.MorningMeterReading,
+        evening: r.EveningMeterReading,
+        total: r.TotalDistance,
+        fuel: r.FuelAmount,
+        approval: String(r.ApprovalStatus || 'Pending')
+      };
+    })
+    .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+
+  var bikeKm = 0;
+  bikes.forEach(function (b) { bikeKm += Number(b.total || 0); });
+
+  var leaves = rows_(SHEET_LEAVE)
+    .filter(function (r) { return String(r.EmployeeID) === empId; })
+    .map(function (r) {
+      return {
+        row: r._row,
+        type: String(r.LeaveType || ''),
+        start: normDate_(r.StartDate),
+        end: normDate_(r.EndDate),
+        status: String(r.RequestStatus || 'Pending'),
+        reason: String(r.Reason || ''),
+        note: String(r.AdminNote || '')
+      };
+    })
+    .reverse();
+
+  var emp = rows_(SHEET_EMPLOYEES).filter(function (e) { return String(e.EmployeeID) === empId; })[0] || {};
+
+  return {
+    month: ym,
+    employeeId: empId,
+    name: String(emp.EmployeeName || empId),
+    district: String(emp.District || ''),
+    bike: isYes_(emp.HasCompanyBike),
+    bikeNo: String(emp.AssignedBikeNo || ''),
+    days: days,
+    summary: summary,
+    bikeKm: Math.round(bikeKm * 100) / 100,
+    bikes: bikes,
+    leaves: leaves
+  };
+}
+
+/** Saal bhar ka Total KM (mahina-wise) */
+function getMyYear(token, employeeId) {
+  var sess = sessionGet_(token);
+  if (!sess) throw new Error('Login expire ho gaya.');
+  var empId = sess.admin ? String(employeeId || '') : String(sess.emp || '');
+  if (!empId) throw new Error('Employee select karein.');
+  var year = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy');
+  var out = [];
+  for (var m = 1; m <= 12; m++) {
+    out.push({ month: year + '-' + ('0' + m).slice(-2), km: 0 });
+  }
+  var idx = {};
+  out.forEach(function (o, i) { idx[o.month] = i; });
+
+  rows_(SHEET_BIKE).forEach(function (r) {
+    if (String(r.EmployeeID) !== empId) return;
+    var d = tzDate_(r.ReadingDate);
+    if (String(d).indexOf(year) !== 0) return;
+    var i = idx[String(d).substring(0, 7)];
+    if (i === undefined) return;
+    out[i].km += Number(r.TotalDistance || 0);
+  });
+  out.forEach(function (o) { o.km = Math.round(o.km * 100) / 100; });
+
+  var total = 0;
+  out.forEach(function (o) { total += o.km; });
+  return { year: year, months: out, total: Math.round(total * 100) / 100 };
+}
+
+/** employee khud apna PIN badal sakta hai (admin apna admin PIN nahi) */
+function changeMyPin(token, oldPin, newPin) {
+  var sess = sessionGet_(token);
+  if (!sess) throw new Error('Login expire ho gaya - dobara login karo.');
+  newPin = String(newPin || '').trim();
+  if (!/^\d{4,6}$/.test(newPin)) throw new Error('Naya PIN 4 se 6 ank ka number hona chahiye.');
+
+  var sheetName, pinCol, idCol, idVal;
+  if (sess.admin) {
+    // admin PIN sheet me manually badalta hai (safety)
+    throw new Error('Admin PIN sheet se badalta hai: Admins tab > AppPIN column.');
+  }
+  sheetName = SHEET_EMPLOYEES;
+  idVal = String(sess.emp);
+  var sh = sheet_(sheetName);
+  var idColNum = col_(sheetName, 'EmployeeID');
+  var pinColNum = col_(sheetName, 'AppPIN');
+  var values = sh.getDataRange().getValues();
+  var found = -1;
+  for (var r = 1; r < values.length; r++) {
+    if (String(values[r][idColNum - 1]) === idVal) { found = r + 1; break; }
+  }
+  if (found < 0) throw new Error('Employee row nahi mili.');
+  var current = String(values[found - 1][pinColNum - 1] || '').trim();
+  if (current && String(oldPin || '').trim() !== current) throw new Error('Purana PIN galat hai.');
+  sh.getRange(found, pinColNum).setValue(newPin);
   return { ok: true };
 }
 

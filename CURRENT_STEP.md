@@ -6,6 +6,13 @@
 
 ---
 
+## v2.1 ready-to-use
+
+- One-file code: Drive `AVS_App_v2.1_ReadyToUse.txt`
+- Login: admin 1234, employees 1111/2222/3333/4444 (PATTERN: `Employees!M`, `Admins!G`)
+- Naya: PIN keypad login, 📅 Mera Mahina, 🔑 self-service PIN, admin Date field, server-side selfie+GPS check
+- Poora detail: `V2_READY.md`
+
 ## ❓ "Code.gs ka content mitao" kahan?
 
 **`Code.gs` aapke computer me nahi hai — wo Apps Script ke ANDAR hota hai.**

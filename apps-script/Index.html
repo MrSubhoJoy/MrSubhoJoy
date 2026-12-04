@@ -65,6 +65,16 @@
   /* login */
   #login{max-width:420px;margin:0 auto}
   .pin{letter-spacing:.4em;font-size:22px;text-align:center;font-weight:700}
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .keypad button{padding:15px;font-size:19px;font-weight:700;background:#eef1f7;color:var(--ink);border-radius:11px}
+  .keypad button.kp-ghost{background:#e3e8f1;color:var(--grey)}
+  .tabs{overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding-bottom:2px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs .tab{flex:0 0 auto;padding:10px 13px;font-size:12.5px;white-space:nowrap}
+  .day{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid #edf0f5;font-size:13px}
+  .day:last-child{border-bottom:0}
+  .day .d{width:44px;flex:none;color:var(--grey);font-size:12px;font-weight:700}
+  .day .grow{flex:1;min-width:0}
   .who-bar{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:11px;
            padding:10px 12px;margin-bottom:12px;font-size:13px}
   .who-bar b{flex:1}
@@ -108,17 +118,29 @@
   <section id="login" class="hide">
     <div class="card">
       <h2><span class="dot" style="background:var(--blue)"></span> Login</h2>
-      <div class="hint" id="login-hint">Employee: apna naam chuno aur PIN daalo. Admin: sirf PIN.</div>
+      <div class="hint">Apna PIN daalo aur LOGIN dabao. Admin bhi isi tarah PIN se.</div>
 
-      <label id="lg-emp-label">Employee <span class="hint" style="font-weight:400">(admin ho to khaali chhodo)</span></label>
-      <select id="lg-emp"><option value="">— Admin login —</option></select>
-
-      <label>PIN <span class="req">*</span></label>
+      <label>PIN</label>
       <input id="lg-pin" class="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off">
+
+      <div class="keypad" id="lg-keypad">
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+        <button type="button" data-k="clear" class="kp-ghost">C</button>
+        <button type="button" data-k="0">0</button>
+        <button type="button" data-k="del" class="kp-ghost">⌫</button>
+      </div>
 
       <div style="margin-top:16px"><button class="b-blue" id="lg-btn">LOGIN</button></div>
       <div class="msg" id="lg-msg"></div>
-      <div class="hint" style="margin-top:12px">PIN bhool gaye? Sheet ke <b>Employees</b> tab me column <b>L–M</b> (Email / AppPIN) aur <b>Admins</b> tab column <b>G</b> me PIN hai.</div>
+
+      <div class="hint" style="margin-top:14px">
+        Do logon ka PIN same hai?
+        <b id="lg-toggle" style="color:var(--blue);cursor:pointer">Naam se login karo</b>
+        <select id="lg-emp" class="hide" style="margin-top:8px"><option value="">— sirf PIN se login —</option></select>
+      </div>
+      <div class="hint" style="margin-top:10px">PIN bhool gaye? Admin sheet ke <b>Employees</b> tab column <b>M</b> (AppPIN) me sahi kar sakta hai.</div>
     </div>
   </section>
 
@@ -130,9 +152,11 @@
   </div>
 
   <div class="tabs">
-    <div class="tab on" data-tab="attendance">Attendance</div>
-    <div class="tab" data-tab="bike">Bike Log</div>
-    <div class="tab" data-tab="report">Aaj ka Report</div>
+    <div class="tab on" data-tab="attendance">📸 Attendance</div>
+    <div class="tab" data-tab="bike">🏍️ Bike Log</div>
+    <div class="tab" data-tab="report">📋 Aaj</div>
+    <div class="tab" data-tab="my">📅 Mera</div>
+    <div class="tab emp-only" data-tab="myleave">🏖️ Leave</div>
     <div class="tab admin-only" data-tab="dash">📊 Dashboard</div>
     <div class="tab admin-only" data-tab="approve">✅ Approve</div>
     <div class="tab admin-only" data-tab="leaveadmin">🏖️ Leaves</div>
@@ -182,6 +206,11 @@
           <button class="b-ghost sm" id="a-gps-btn" type="button">📍 MERI LOCATION LO</button>
         </div>
         <div class="hint" id="a-gps-addr"></div>
+      </div>
+
+      <div id="a-date-wrap" class="hide">
+        <label>Date <span class="hint" style="font-weight:400">(admin: purani date ki entry)</span></label>
+        <input id="a-date" type="date">
       </div>
 
       <div id="a-mode-wrap" class="hide">
@@ -295,6 +324,48 @@
     <div class="card">
       <h2>Meri Leaves</h2>
       <div id="lv-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ MERA MAHINA ============ -->
+  <section id="tab-my" class="hide">
+    <div class="card">
+      <h2><span class="dot" style="background:var(--purple)"></span> <span id="my-title">Mera Mahina</span></h2>
+      <div id="my-emp-wrap" class="hide" style="margin-bottom:12px">
+        <label>Employee</label>
+        <select id="my-emp"></select>
+      </div>
+      <label>Month</label>
+      <input id="my-month" type="month">
+      <div class="kpis" style="margin-top:12px">
+        <div class="kpi"><span>Present</span><b style="color:var(--green)" id="my-present">0</b></div>
+        <div class="kpi"><span>Leave</span><b style="color:var(--amber)" id="my-leave">0</b></div>
+        <div class="kpi"><span>Absent</span><b style="color:var(--red)" id="my-absent">0</b></div>
+        <div class="kpi"><span>Baaki din</span><b id="my-workdays">0</b></div>
+        <div class="kpi" style="grid-column:1/3"><span>Total KM (bike)</span><b style="color:var(--purple)" id="my-km">0</b></div>
+      </div>
+      <div class="hint" id="my-sub">—</div>
+    </div>
+
+    <div class="card">
+      <h2>Din-wise</h2>
+      <div id="my-days"></div>
+    </div>
+
+    <div class="card" id="my-bike-card">
+      <h2>Bike Meter</h2>
+      <div id="my-bike"></div>
+    </div>
+
+    <div class="card">
+      <h2>🔑 Mera PIN</h2>
+      <div class="hint" id="my-pin-hint">Admin apna PIN sheet se badal sakta hai.</div>
+      <div class="row">
+        <div><label>Purana PIN</label><input id="pin-old" type="password" inputmode="numeric" maxlength="6" placeholder="1111"></div>
+        <div><label>Naya PIN</label><input id="pin-new" type="password" inputmode="numeric" maxlength="6" placeholder="4321"></div>
+      </div>
+      <div style="margin-top:12px"><button class="b-ghost" id="pin-save">PIN BADLO</button></div>
+      <div class="msg" id="pin-msg"></div>
     </div>
   </section>
 
@@ -500,21 +571,54 @@ function calcTotal(morningId, eveningId, boxId, valId){
 }
 
 /* ---------------- login ---------------- */
-el('lg-btn').addEventListener('click', function(){
-  var btn = el('lg-btn'); btn.disabled = true; btn.textContent = 'CHECK...';
-  google.script.run.withSuccessHandler(function(res){
-    btn.disabled = false; btn.textContent = 'LOGIN';
-    if (res && res.ok){
-      saveSession(res.token, res.session);
-      showApp(res.session);
-    } else showMsg('lg-msg', (res && res.error) || 'PIN galat hai.', false);
-  }).withFailureHandler(function(err){
-    btn.disabled = false; btn.textContent = 'LOGIN';
-    showMsg('lg-msg', err.message.replace('Exception: ',''), false);
-  }).login({ employeeId: el('lg-emp').value, pin: el('lg-pin').value });
+/* keypad - phone se 4 ank daalna aasan */
+document.querySelectorAll('#lg-keypad button').forEach(function(b){
+  b.addEventListener('click', function(){
+    var inp = el('lg-pin');
+    var k = b.dataset.k;
+    if (k === 'clear') inp.value = '';
+    else if (k === 'del') inp.value = inp.value.slice(0, -1);
+    else if (inp.value.length < 6) inp.value += k;
+    inp.focus();
+    el('lg-msg').className = 'msg';
+  });
 });
 
-el('lg-pin').addEventListener('keydown', function(e){ if (e.key === 'Enter') el('lg-btn').click(); });
+/* "naam se login" toggle - do logon ka PIN same ho to */
+el('lg-toggle').addEventListener('click', function(){
+  var sel = el('lg-emp');
+  var open = sel.classList.contains('hide');
+  sel.classList.toggle('hide', !open);
+  el('lg-toggle').textContent = open ? 'sirf PIN se login' : 'Naam se login karo';
+});
+
+function doLogin(){
+  var btn = el('lg-btn'), pin = el('lg-pin').value;
+  if (!pin){ showMsg('lg-msg', 'PIN daalo.', false); return; }
+  btn.disabled = true; btn.textContent = 'CHECK...';
+  var empId = el('lg-emp').value || '';
+  var req = empId
+    ? google.script.run.withSuccessHandler(loginOk).withFailureHandler(loginFail).login({ employeeId: empId, pin: pin })
+    : google.script.run.withSuccessHandler(loginOk).withFailureHandler(loginFail).loginByPin(pin);
+}
+
+function loginOk(res){
+  el('lg-btn').disabled = false; el('lg-btn').textContent = 'LOGIN';
+  el('lg-pin').value = '';
+  if (res && res.ok){
+    saveSession(res.token, res.session);
+    if (STATE.boot) startApp();
+    else loadBoot(function(){ startApp(); });
+  } else showMsg('lg-msg', (res && res.error) || 'PIN galat hai.', false);
+}
+
+function loginFail(err){
+  el('lg-btn').disabled = false; el('lg-btn').textContent = 'LOGIN';
+  showMsg('lg-msg', String(err.message || err).replace('Exception: ',''), false);
+}
+
+el('lg-btn').addEventListener('click', doLogin);
+el('lg-pin').addEventListener('keydown', function(e){ if (e.key === 'Enter') doLogin(); });
 
 el('logout-btn').addEventListener('click', function(){
   google.script.run.withSuccessHandler(function(){
@@ -534,24 +638,22 @@ function showApp(sess){
   document.querySelectorAll('.admin-only').forEach(function(t){
     t.classList.toggle('hide', !sess.admin);
   });
-  // employees ko apni leave tab
-  var empTab = document.querySelector('[data-tab="myleave"]');
-  if (!empTab && !sess.admin){
-    var d = document.createElement('div');
-    d.className = 'tab'; d.dataset.tab = 'myleave'; d.textContent = '🏖️ Meri Leave';
-    document.querySelector('.tabs').appendChild(d);
-    wireTab(d);
-  }
-  if (sess.admin){
-    var e = document.querySelector('[data-tab="myleave"]');
-    if (e) e.remove();
-  }
-  // employee ko employee select fix
+  document.querySelectorAll('.emp-only').forEach(function(t){
+    t.classList.toggle('hide', !!sess.admin);
+  });
+
+  // employee: sirf apna naam, badal nahi sakta
   if (!sess.admin && sess.emp){
-    el('a-emp').value = sess.emp;
-    el('a-emp').disabled = true;
-    if (el('b-emp')) el('b-emp').value = sess.emp;
-    if (el('c-emp')) el('c-emp').value = sess.emp;
+    [['a-emp'],['b-emp'],['c-emp']].forEach(function(x){
+      var sel = el(x[0]);
+      if (sel){ sel.value = sess.emp; sel.disabled = true; }
+    });
+  } else {
+    ['a-emp','b-emp','c-emp'].forEach(function(id){ var sel = el(id); if (sel) sel.disabled = false; });
+  }
+  if (el('my-emp')){
+    if (sess.admin){ el('my-emp-wrap').classList.remove('hide'); }
+    else { el('my-emp').value = sess.emp; el('my-emp-wrap').classList.add('hide'); el('my-title').textContent = 'Mera Mahina'; }
   }
   if (sess.admin) loadDashboard();
   applyRoleUi();
@@ -561,7 +663,7 @@ function wireTab(t){
   t.addEventListener('click', function(){
     document.querySelectorAll('.tab').forEach(function(x){ x.classList.remove('on'); });
     t.classList.add('on');
-    ['attendance','bike','report','dash','approve','leaveadmin','myleave'].forEach(function(n){
+    ['attendance','bike','report','my','dash','approve','leaveadmin','myleave'].forEach(function(n){
       var sec = el('tab-'+n); if (sec) sec.classList.toggle('hide', n !== t.dataset.tab);
     });
     var name = t.dataset.tab;
@@ -570,6 +672,7 @@ function wireTab(t){
     if (name === 'approve') loadPending();
     if (name === 'leaveadmin') loadLeaves();
     if (name === 'myleave') loadMyLeaves();
+    if (name === 'my') loadMyMonth();
   });
 }
 
@@ -782,71 +885,196 @@ el('lv-send').addEventListener('click', function(){
 /* init ke andar admin-only fields chhupao */
 function applyRoleUi(){
   var admin = isAdmin();
-  var w = el('a-mode-wrap');
-  if (w) w.classList.toggle('hide', !admin);
+  ['a-mode-wrap','a-date-wrap'].forEach(function(id){
+    var w = el(id); if (w) w.classList.toggle('hide', !admin);
+  });
+  if (admin && el('a-date') && !el('a-date').value) el('a-date').value = '';
 }
 
 /* ---------------- init ---------------- */
-function init(){
+/**
+ * Login hote hi ek hi baar chalta hai: employee list, bike riders, districts.
+ * Isliye page pehle turant khulta hai (pehle bootstrap pehle aata tha).
+ */
+function loadBoot(onDone){
+  if (STATE.boot){ if (onDone) onDone(); return; }
   el('sub').textContent = 'loading...';
   google.script.run.withSuccessHandler(function(boot){
     STATE.boot = boot;
+    STATE.empList = boot.employees;
     var active = boot.employees.filter(function(e){ return e.active; });
     var opts = active.map(function(e){
       return '<option value="'+e.id+'">'+esc(e.id)+' - '+esc(e.name)+'</option>';
     }).join('');
     el('a-emp').innerHTML = opts;
     el('c-emp').innerHTML = opts;
+    el('my-emp').innerHTML = opts;
     el('b-emp').innerHTML = boot.bikes.map(function(e){
       return '<option value="'+e.id+'" data-bike="'+esc(e.bikeNo)+'">'+esc(e.id)+' - '+esc(e.name)+'</option>';
     }).join('') || '<option value="">koi bike rider nahi</option>';
 
-    el('sub').textContent = 'Aaj: ' + boot.today;
+    el('sub').textContent = 'v' + (boot.version || '') + '  ·  Aaj: ' + boot.today;
     el('who').textContent = '';
 
-    // district dropdown ke liye boot data
-    STATE.empList = boot.employees;
-
-    // saare tabs ke click handlers
-    document.querySelectorAll('.tab').forEach(wireTab);
-
-    // login screen ka employee dropdown (sirf active staff)
-    el('lg-emp').innerHTML = '<option value="">— Admin login —</option>' +
-      boot.employees.filter(function(e){ return e.active; }).map(function(e){
+    // login screen ka "naam se login" dropdown
+    el('lg-emp').innerHTML = '<option value="">— sirf PIN se login —</option>' +
+      active.map(function(e){
         return '<option value="'+e.id+'">'+esc(e.id)+' - '+esc(e.name)+'</option>';
       }).join('');
 
+    document.querySelectorAll('.tab').forEach(function(t){
+      if (!t.dataset.wired){ wireTab(t); t.dataset.wired = '1'; }
+    });
+
     wirePhoto('a-photo','a-photo-box','attPhoto');
-    el('a-gps-btn').addEventListener('click', function(){
-      grabLocation('att', 'a-gps-text', 'a-gps', 'a-gps-addr', 'a-gps-btn');
-    });
-    el('b-gps-btn').addEventListener('click', function(){
-      grabLocation('bikeM', 'b-gps-text', 'b-gps', 'b-gps-addr', 'b-gps-btn');
-    });
-    el('c-gps-btn').addEventListener('click', function(){
-      grabLocation('bikeE', 'c-gps-text', 'c-gps', 'c-gps-addr', 'c-gps-btn');
-    });
-
-    // employee badalne par uski detail dikhao
-    el('a-emp').addEventListener('change', showEmpInfo);
-    showEmpInfo();
-
-    // session pehle se hai? warna login dikhao
-    if (restoreSession()){
-      showApp(STATE.session);
-    } else {
-      el('login').classList.remove('hide');
-    }
-
-    // page khulte hi location maango (attendance ke liye)
-    grabLocation('att', 'a-gps-text', 'a-gps', 'a-gps-addr', 'a-gps-btn');
     wirePhoto('b-photo','b-photo-box','bikePhoto');
     wirePhoto('c-photo','c-photo-box','bikeEveningPhoto');
-    loadReport();
+
+    el('a-emp').addEventListener('change', showEmpInfo);
+    el('a-emp').addEventListener('change', applyRoleUi);
+    showEmpInfo();
+
+    if (el('my-month') && !el('my-month').value){
+      el('my-month').value = boot.today.substring(0, 7);
+    }
+    if (onDone) onDone();
   }).withFailureHandler(function(err){
-    el('sub').textContent = 'Error: ' + err.message;
+    el('sub').textContent = 'Error: ' + String(err.message || err).replace('Exception: ','');
   }).getBootstrap();
 }
+
+function startApp(){
+  loadBoot(function(){
+    showApp(STATE.session);
+    // employee hai to seedha apna mahina + aaj ka report taiyar rakho
+    if (!isAdmin()) loadMyMonth();
+    loadReport();
+  });
+}
+
+function init(){
+  // 1) handlers jo bina data ke lag sakte hain
+  el('a-gps-btn').addEventListener('click', function(){
+    grabLocation('att', 'a-gps-text', 'a-gps', 'a-gps-addr', 'a-gps-btn');
+  });
+  el('b-gps-btn').addEventListener('click', function(){
+    grabLocation('bikeM', 'b-gps-text', 'b-gps', 'b-gps-addr', 'b-gps-btn');
+  });
+  el('c-gps-btn').addEventListener('click', function(){
+    grabLocation('bikeE', 'c-gps-text', 'c-gps', 'c-gps-addr', 'c-gps-btn');
+  });
+
+  // 2) pehle se login hai? token server par zinda hai?
+  if (restoreSession() && STATE.token){
+    el('sub').textContent = 'session check...';
+    google.script.run.withSuccessHandler(function(res){
+      if (res && res.ok){
+        STATE.session = res.session;
+        startApp();
+      } else {
+        clearSession();
+        el('login').classList.remove('hide');
+        el('sub').textContent = 'Login karo';
+        loadBoot();
+      }
+    }).withFailureHandler(function(){
+      el('login').classList.remove('hide');
+      loadBoot();
+    }).resumeSession(STATE.token);
+    return;
+  }
+
+  el('login').classList.remove('hide');
+  el('sub').textContent = 'Login karo';
+  loadBoot();
+}
+
+/* ================================================================ MERA MAHINA */
+function loadMyMonth(){
+  if (!STATE.boot) return;
+  var emp = isAdmin() ? (el('my-emp').value || '') : (STATE.session && STATE.session.emp);
+  if (!emp){ el('my-days').innerHTML = '<div class="hint">Employee chuno.</div>'; return; }
+  var month = el('my-month').value || (STATE.boot.today || '').substring(0, 7);
+  el('my-days').innerHTML = '<div class="hint">load ho raha hai...</div>';
+
+  google.script.run.withSuccessHandler(function(d){
+    STATE.my = d;
+    el('my-title').textContent = 'Mera Mahina - ' + d.name;
+    el('my-present').textContent = d.summary.present;
+    el('my-leave').textContent = d.summary.leave;
+    el('my-absent').textContent = d.summary.absent;
+    el('my-workdays').textContent = d.summary.workdays;
+    el('my-km').textContent = (d.bikeKm || 0).toFixed(1) + ' KM';
+    el('my-sub').textContent = d.month + '  ·  ' + d.employeeId +
+      (d.district ? '  ·  ' + d.district : '') +
+      (d.bike ? '  ·  🏍️ ' + (d.bikeNo || 'bike') : '  ·  bike nahi');
+
+    // din-wise list (ulta - latest pehle)
+    el('my-days').innerHTML = d.days.slice().reverse().map(function(x){
+      var st = x.status || '';
+      var cls = /present|duty/i.test(st) ? 'p-present'
+              : /absent/i.test(st) ? 'p-absent'
+              : /leave|holiday|sunday/i.test(st) ? 'p-leave'
+              : /half/i.test(st) ? 'p-pending'
+              : 'p-pending';
+      var right = x.total !== '' && x.total !== null && x.total !== undefined && Number(x.total) > 0
+                  ? '<span class="pill p-closed">' + Number(x.total).toFixed(1) + ' KM</span>' : '';
+      var label = /not marked/i.test(st) ? '<span class="pill" style="background:#eef1f7;color:#6e7687">not marked</span>'
+                                         : '<span class="pill '+cls+'">'+esc(st)+'</span>';
+      return '<div class="day"><div class="d">' + esc(x.date.substring(8,10)) + ' ' + esc(monthName(x.date)) + '</div>' +
+             '<div class="grow">' + label +
+             (x.special ? ' <span class="hint">' + esc(x.special) + '</span>' : '') + '</div>' + right + '</div>';
+    }).join('');
+
+    // bike meter rows
+    if (!d.bikes.length){
+      el('my-bike').innerHTML = '<div class="hint">Is mahine koi bike log nahi.</div>';
+    } else {
+      el('my-bike').innerHTML = d.bikes.slice(0, 40).map(function(b){
+        var ap = b.approval === 'Verified' ? 'p-closed' : (b.approval === 'Rejected' ? 'p-absent' : 'p-pending');
+        var done = b.evening !== '' && b.evening !== null;
+        return '<div class="list-row"><div class="grow"><b>' + esc(b.date) + '</b>' +
+          '<small>' + (b.morning || '—') + ' → ' + (done ? b.evening : 'pending') +
+          (done ? ' = ' + Number(b.total).toFixed(2) + ' KM' : '') +
+          (b.fuel !== '' && b.fuel !== null && b.fuel !== undefined ? ' · ₹' + b.fuel : '') + '</small></div>' +
+          '<span class="pill ' + ap + '">' + esc(b.approval) + '</span></div>';
+      }).join('');
+    }
+
+    // PIN card: admin ke liye sheet ka raasta
+    if (d.name && isAdmin()){
+      el('my-pin-hint').textContent = 'Admin PIN sheet se badalta hai: Admins tab > AppPIN column.';
+      el('pin-save').disabled = true;
+    }
+  }).withFailureHandler(function(err){
+    el('my-days').innerHTML = '<div class="msg err" style="display:block">' +
+      esc(String(err.message || err).replace('Exception: ','')) + '</div>';
+  }).getMyMonth(STATE.token, month, emp);
+}
+
+function monthName(dateStr){
+  var m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var n = parseInt(String(dateStr).substring(5, 7), 10);
+  return m[n - 1] || '';
+}
+
+el('my-month').addEventListener('change', loadMyMonth);
+el('my-emp').addEventListener('change', loadMyMonth);
+
+el('pin-save').addEventListener('click', function(){
+  var btn = el('pin-save');
+  btn.disabled = true; btn.textContent = 'BADAL RAHE HAIN...';
+  google.script.run.withSuccessHandler(function(r){
+    btn.disabled = false; btn.textContent = 'PIN BADLO';
+    if (r && r.ok){
+      showMsg('pin-msg', 'PIN badal gaya. Agli baar isi naye PIN se login karna.', true);
+      el('pin-old').value = ''; el('pin-new').value = '';
+    } else showMsg('pin-msg', 'PIN nahi badla.', false);
+  }).withFailureHandler(function(e){
+    btn.disabled = false; btn.textContent = 'PIN BADLO';
+    showMsg('pin-msg', String(e.message || e).replace('Exception: ',''), false);
+  }).changeMyPin(STATE.token, el('pin-old').value, el('pin-new').value);
+});
 
 function showEmpInfo(){
   var id = el('a-emp').value;
@@ -880,6 +1108,7 @@ el('a-save').addEventListener('click', function(){
     morningMeter: el('a-morning').value,
     eveningMeter: el('a-evening').value,
     note: el('a-note').value,
+    date: el('a-date') && isAdmin() ? el('a-date').value : '',
     entryMode: el('a-mode') ? el('a-mode').value : 'Admin Manual',
     photo: STATE.attPhoto,
     gps: STATE.gps.att
@@ -898,7 +1127,7 @@ el('a-save').addEventListener('click', function(){
     }
   }).withFailureHandler(function(err){
     btn.disabled = false; btn.textContent = 'SAVE ATTENDANCE';
-    showMsg('a-msg', err.message, false);
+    showMsg('a-msg', String(err.message || err).replace('Exception: ',''), false);
   }).saveAttendance(STATE.token, data);
 });
 
