@@ -8,6 +8,7 @@ Employee Attendance & Field Bike Odometer Tracking System — Google Sheets data
 | **Front-end** | Google AppSheet (build in progress) |
 | **Build guide** | [AVS_Employee_Attendance_AppSheet_Setup.md](AVS_Employee_Attendance_AppSheet_Setup.md) |
 | **How to run** | [RUN_GUIDE.md](RUN_GUIDE.md) (Hindi/English step-by-step) |
+| **Visual guide** | [VISUAL_GUIDE.md](VISUAL_GUIDE.md) — 5 annotated screenshots (`visual-guide/`) |
 | **Config tracker** | `AppSheet_Setup` tab inside the spreadsheet (48 numbered steps) |
 | **Main admin** | SHUBH BIJAY BAURI · `mrsubhojoy@gmail.com` · `AVS_JH_011` |
 
